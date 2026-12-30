@@ -285,6 +285,11 @@ def patch_posix_serial_h(t: str) -> str:
 def patch_posix_serial_c(t: str) -> str:
     t = t.replace("#ifdef __linux__", "#if defined(__linux__) && !defined(__ANDROID__)")
     t = re.sub(
+        r"([ \t]*)tio\.c_cflag &= ~CBAUD;",
+        r"\1#ifdef CBAUD\n\1tio.c_cflag &= ~CBAUD;\n\1#endif",
+        t,
+    )
+    t = re.sub(
         r"([ \t]*)tio\.c_cflag \|= B2000000;",
         r"\1#ifdef B2000000\n\1tio.c_cflag |= B2000000;\n\1#endif",
         t,
@@ -293,6 +298,16 @@ def patch_posix_serial_c(t: str) -> str:
 
 patch_file("src/hardware/RetroWaveLib/Platform/POSIX_SerialPort.h", patch_posix_serial_h)
 patch_file("src/hardware/RetroWaveLib/Platform/POSIX_SerialPort.c", patch_posix_serial_c)
+
+# 2b. Avoid fopen64/ftello64/fseeko64 redefinition in src/misc/savestates.cpp on Android Bionic
+patch_file(
+    "src/misc/savestates.cpp",
+    lambda t: t.replace(
+        "#ifdef __APPLE__\n// In darwin and perhaps other BSD variants off_t is a 64 bit value, hence no need for specific 64 bit functions",
+        "#if defined(__APPLE__) || defined(__ANDROID__)\n// off_t is 64-bit on Darwin and Android 64-bit; avoid undeclared/conflicting *64 stdio wrappers",
+        1,
+    ),
+)
 
 # 3. Preserve native 64-bit stdio helpers on Android (especially 32-bit armeabi-v7a API 24)
 for rel in (
@@ -549,8 +564,23 @@ PY
 
 MAKE_LOG="$WORK_ROOT/dosbox-x-make.log"
 if ! make -j"$(nproc)" 2>&1 | tee "$MAKE_LOG"; then
+  ERR_SNIPPET="$(grep -n -E '(error:|fatal error:|undefined reference|undefined symbol|ld\.lld:|clang(\+\+)?: error|No rule to make target|Permission denied)' "$MAKE_LOG" | tail -n 60 || true)"
   echo "=== DOSBox-X make failed; matching compiler/linker errors ===" >&2
-  grep -n -E '(error:|fatal error:|undefined reference|undefined symbol|ld\.lld:|clang(\+\+)?: error)' "$MAKE_LOG" | tail -n 80 >&2 || true
+  printf '%s\n' "$ERR_SNIPPET" >&2
+  echo "=== Last 40 lines of $MAKE_LOG ===" >&2
+  tail -n 40 "$MAKE_LOG" >&2 || true
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    {
+      echo "### DOSBox-X native \`make\` failed (\`$ABI\`)"
+      echo '```text'
+      if [[ -n "$ERR_SNIPPET" ]]; then
+        printf '%s\n' "$ERR_SNIPPET"
+      else
+        tail -n 40 "$MAKE_LOG" || true
+      fi
+      echo '```'
+    } >> "$GITHUB_STEP_SUMMARY" || true
+  fi
   exit 1
 fi
 popd >/dev/null
