@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Classic Material Design 1 / Material Components 1.x theme (NO Material 3, NO Material You) -->
+    <style name="Theme.MXDosBoxX" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/mx_primary</item>
+        <item name="colorPrimaryVariant">@color/mx_primary_variant</item>
+        <item name="colorOnPrimary">@color/mx_on_primary</item>
+        <item name="colorSecondary">@color/mx_secondary</item>
+        <item name="colorSecondaryVariant">@color/dos_green_dark</item>
+        <item name="colorOnSecondary">@color/mx_on_primary</item>
+        <item name="android:windowBackground">@color/mx_window_bg</item>
+        <item name="colorSurface">@color/mx_surface</item>
+        <item name="colorOnSurface">@color/mx_text_primary</item>
+        <item name="android:textColorPrimary">@color/mx_text_primary</item>
+        <item name="android:textColorSecondary">@color/mx_text_secondary</item>
+        <item name="android:statusBarColor">@color/mx_status_bar</item>
+        <item name="android:navigationBarColor">@color/mx_status_bar</item>
+        <item name="colorError">@color/dos_red</item>
+        <item name="toolbarStyle">@style/Widget.MXDosBoxX.Toolbar</item>
+    </style>
+
+    <style name="Theme.MXDosBoxX.Emulator" parent="Theme.MXDosBoxX">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:navigationBarColor">@color/black</item>
+    </style>
+
+    <style name="Widget.MXDosBoxX.Toolbar" parent="Widget.MaterialComponents.Toolbar.Primary">
+        <item name="android:background">@color/mx_toolbar_bg</item>
+        <item name="titleTextColor">@color/white</item>
+        <item name="subtitleTextColor">#CBD5E1</item>
+        <item name="android:elevation">4dp</item>
+    </style>
+
+    <style name="Widget.MXDosBoxX.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">@color/mx_surface</item>
+        <item name="cardCornerRadius">4dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="strokeColor">@color/mx_divider</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="TextAppearance.MXDosBoxX.Mono" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="TextAppearance.MXDosBoxX.SectionHeader" parent="TextAppearance.AppCompat.Subhead">
+        <item name="android:textColor">@color/mx_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <!-- Backward compatibility alias in case referenced by manifest -->
+    <style name="Theme.MyApplication" parent="Theme.MXDosBoxX" />
+</resources>

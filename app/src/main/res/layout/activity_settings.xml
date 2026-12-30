@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/mx_window_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.MXDosBoxX.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/title_settings" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- 1. General -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="General" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Theme" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <Spinner android:id="@+id/sp_set_theme" android:layout_width="match_parent" android:layout_height="48dp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_confirm_exit" android:layout_width="match_parent" android:layout_height="48dp" android:text="Confirm before exit" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_restore_last" android:layout_width="match_parent" android:layout_height="48dp" android:text="Restore last used profile on launch" />
+
+            <!-- 2. DOS Manager -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="DOS Manager" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Default Profile Sort Order" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <Spinner android:id="@+id/sp_set_sort" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView android:id="@+id/tv_set_recent_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Recent list size: 20" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_recent" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="50" android:progress="20" />
+
+            <!-- 3. Virtual Keyboard -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Virtual Keyboard" />
+            <Spinner android:id="@+id/sp_set_vkbd_style" android:layout_width="match_parent" android:layout_height="48dp" />
+            <Spinner android:id="@+id/sp_set_mod_behavior" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView android:id="@+id/tv_set_vkbd_opacity" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Opacity: 90%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_vkbd_opacity" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="90" />
+            <TextView android:id="@+id/tv_set_vkbd_height" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Keyboard Height: 36%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_vkbd_height" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="55" android:progress="36" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_vkbd_autoshow" android:layout_width="match_parent" android:layout_height="48dp" android:text="Auto-show virtual keyboard on launch" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_vkbd_repeat" android:layout_width="match_parent" android:layout_height="48dp" android:text="Enable key press-and-hold repeat" />
+
+            <!-- 4. Touch and Mouse -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Touch and Mouse" />
+            <Spinner android:id="@+id/sp_set_mouse_mode" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView android:id="@+id/tv_set_mouse_sens" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sensitivity: 100%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_mouse_sens" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="250" android:progress="100" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_double_tap" android:layout_width="match_parent" android:layout_height="48dp" android:text="Double-tap acts as left-click" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_two_finger" android:layout_width="match_parent" android:layout_height="48dp" android:text="Two-finger tap right-click" />
+
+            <!-- 5. Display -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Display" />
+            <Spinner android:id="@+id/sp_set_orientation" android:layout_width="match_parent" android:layout_height="48dp" />
+            <Spinner android:id="@+id/sp_set_scaling" android:layout_width="match_parent" android:layout_height="48dp" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_aspect" android:layout_width="match_parent" android:layout_height="48dp" android:text="Preserve aspect ratio" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_emu_toolbar" android:layout_width="match_parent" android:layout_height="48dp" android:text="Show emulator toolbar by default" />
+
+            <!-- 6. Audio -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Audio" />
+            <TextView android:id="@+id/tv_set_volume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Master volume: 100%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_volume" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="100" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_mute" android:layout_width="match_parent" android:layout_height="48dp" android:text="Mute emulator audio" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_audio_focus" android:layout_width="match_parent" android:layout_height="48dp" android:text="Pause audio when focus is lost" />
+
+            <!-- 7. Performance -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Performance" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Default CPU Cycles Preset" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <Spinner android:id="@+id/sp_set_cycles" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Higher cycle limits increase CPU usage and battery drain. Software scaling runs on CPU." android:textColor="@color/mx_text_secondary" android:textSize="11sp" />
+
+            <!-- 8. Storage -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Storage" />
+            <TextView android:id="@+id/tv_set_storage_info" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/mx_primary" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_clear_cache" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="@string/action_clear_cache" />
+
+            <!-- 9. Advanced DOSBox-X -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Advanced DOSBox-X" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_secure_default" android:layout_width="match_parent" android:layout_height="48dp" android:text="Enable Secure Mode for new profiles" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/save_state_unavailable_note" android:textColor="@color/dos_yellow" android:textSize="11sp" />
+
+            <!-- 10. MGC Profile Bundles -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="MGC Profile Bundles (.mgc)" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_mgc_assets" android:layout_width="match_parent" android:layout_height="48dp" android:text="Include assets by default on .mgc export" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Default Import Name Conflict Action" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <Spinner android:id="@+id/sp_set_mgc_conflict" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView android:id="@+id/tv_set_mgc_max_size" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Max .mgc package size: 512 MB" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_mgc_max_size" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="2048" android:progress="512" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_mgc_history" android:layout_width="match_parent" android:layout_height="48dp" android:text="Record privacy-safe MGC import/export history" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_mgc_view_history" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="@string/action_view_mgc_history" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_mgc_clear_history" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/action_clear_mgc_history" />
+            </LinearLayout>
+
+            <!-- 11. About -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="About" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="4dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_diagnostics" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="@string/nav_diagnostics" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_about" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/title_about" />
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="24dp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

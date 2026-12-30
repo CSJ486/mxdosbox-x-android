@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Retro DOS / CRT Dark Palette -->
+    <color name="dos_bg_dark">#12171B</color>
+    <color name="dos_surface_dark">#1A2128</color>
+    <color name="dos_surface_elevated_dark">#222B35</color>
+    <color name="dos_divider_dark">#2D3742</color>
+
+    <color name="dos_amber">#FFB300</color>
+    <color name="dos_amber_dark">#C67C00</color>
+    <color name="dos_amber_light">#FFE082</color>
+
+    <color name="dos_green">#4ADE80</color>
+    <color name="dos_green_dark">#16A34A</color>
+    <color name="dos_red">#F87171</color>
+    <color name="dos_red_dark">#B91C1C</color>
+    <color name="dos_yellow">#FACC15</color>
+    <color name="dos_cyan">#38BDF8</color>
+
+    <color name="dos_text_primary_dark">#E6EDF3</color>
+    <color name="dos_text_secondary_dark">#9BA7B4</color>
+    <color name="dos_text_muted_dark">#6E7A88</color>
+
+    <!-- Classic Light Palette -->
+    <color name="dos_bg_light">#F2F4F7</color>
+    <color name="dos_surface_light">#FFFFFF</color>
+    <color name="dos_surface_elevated_light">#E5E9EF</color>
+    <color name="dos_divider_light">#CFD6DF</color>
+    <color name="dos_primary_light">#1E293B</color>
+    <color name="dos_primary_dark_light">#0F172A</color>
+    <color name="dos_accent_light">#D97706</color>
+    <color name="dos_text_primary_light">#111827</color>
+    <color name="dos_text_secondary_light">#4B5563</color>
+
+    <!-- Semantic Theme Aliases (overridden in values-night) -->
+    <color name="mx_window_bg">@color/dos_bg_dark</color>
+    <color name="mx_surface">@color/dos_surface_dark</color>
+    <color name="mx_surface_elevated">@color/dos_surface_elevated_dark</color>
+    <color name="mx_divider">@color/dos_divider_dark</color>
+    <color name="mx_text_primary">@color/dos_text_primary_dark</color>
+    <color name="mx_text_secondary">@color/dos_text_secondary_dark</color>
+    <color name="mx_primary">@color/dos_amber</color>
+    <color name="mx_primary_variant">@color/dos_amber_dark</color>
+    <color name="mx_on_primary">#12171B</color>
+    <color name="mx_secondary">@color/dos_green</color>
+    <color name="mx_toolbar_bg">@color/dos_surface_elevated_dark</color>
+    <color name="mx_status_bar">#0D1114</color>
+    <color name="mx_key_bg">#252F3A</color>
+    <color name="mx_key_bg_special">#1E2630</color>
+    <color name="mx_key_bg_active">#FFB300</color>
+    <color name="mx_key_text">#E6EDF3</color>
+    <color name="mx_key_text_active">#12171B</color>
+    <color name="mx_key_stroke">#384452</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

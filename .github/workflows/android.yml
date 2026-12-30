@@ -1,0 +1,92 @@
+name: Android Build (MXDosBox-X)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    env:
+      PINNED_NDK_VERSION: "25.2.9519653"
+      DOSBOXX_TAG: "dosbox-x-v2026.12.01"
+      SDL2_TAG: "release-2.32.2"
+      ABIS: "arm64-v8a"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install host native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config cmake ninja-build make zip unzip
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Cache native build prefix
+        uses: actions/cache@v4
+        with:
+          path: build-native
+          key: native-${{ runner.os }}-${{ env.ABIS }}-${{ env.PINNED_NDK_VERSION }}-${{ env.DOSBOXX_TAG }}-${{ env.SDL2_TAG }}
+
+      - name: Verify Android environment
+        run: bash scripts/setup_android_env.sh
+
+      - name: Make build scripts executable
+        run: chmod +x scripts/*.sh gradlew
+
+      - name: Build Debug APK with native DOSBox-X
+        run: bash scripts/build_android_apk.sh assembleDebug
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Validate Debug APK artifacts
+        run: bash scripts/validate_artifacts.sh
+
+      - name: Build Release APK (unsigned if no signing secrets configured)
+        env:
+          KEYSTORE_PATH: ${{ secrets.ANDROID_KEYSTORE_PATH }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash scripts/build_android_apk.sh assembleRelease
+
+      - name: Package release archive
+        run: bash scripts/package_release.sh
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mxdosbox-x-artifacts
+          path: |
+            release-dist/
+            build-logs/
+          if-no-files-found: warn

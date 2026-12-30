@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Semantic Theme Aliases for Light Mode -->
+    <color name="mx_window_bg">@color/dos_bg_light</color>
+    <color name="mx_surface">@color/dos_surface_light</color>
+    <color name="mx_surface_elevated">@color/dos_surface_elevated_light</color>
+    <color name="mx_divider">@color/dos_divider_light</color>
+    <color name="mx_text_primary">@color/dos_text_primary_light</color>
+    <color name="mx_text_secondary">@color/dos_text_secondary_light</color>
+    <color name="mx_primary">@color/dos_accent_light</color>
+    <color name="mx_primary_variant">@color/dos_primary_dark_light</color>
+    <color name="mx_on_primary">#FFFFFF</color>
+    <color name="mx_secondary">@color/dos_green_dark</color>
+    <color name="mx_toolbar_bg">@color/dos_primary_light</color>
+    <color name="mx_status_bar">@color/dos_primary_dark_light</color>
+    <color name="mx_key_bg">#E2E8F0</color>
+    <color name="mx_key_bg_special">#CBD5E1</color>
+    <color name="mx_key_bg_active">#D97706</color>
+    <color name="mx_key_text">#0F172A</color>
+    <color name="mx_key_text_active">#FFFFFF</color>
+    <color name="mx_key_stroke">#94A3B8</color>
+</resources>

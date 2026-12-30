@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/pm_edit" android:title="@string/action_edit" />
+    <item android:id="@+id/pm_configure" android:title="@string/action_configure" />
+    <item android:id="@+id/pm_drives" android:title="@string/action_drives" />
+    <item android:id="@+id/pm_validate" android:title="@string/action_validate" />
+    <item android:id="@+id/pm_duplicate" android:title="@string/action_duplicate" />
+    <item android:id="@+id/pm_rename" android:title="@string/action_rename" />
+    <item android:id="@+id/pm_export_mgc" android:title="@string/action_export_mgc" />
+    <item android:id="@+id/pm_export" android:title="@string/action_export_conf" />
+    <item android:id="@+id/pm_delete" android:title="@string/action_delete" />
+</menu>

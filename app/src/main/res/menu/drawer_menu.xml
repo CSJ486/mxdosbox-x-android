@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_profiles"
+            android:icon="@drawable/ic_computer"
+            android:title="@string/nav_profiles" />
+        <item
+            android:id="@+id/nav_favourites"
+            android:icon="@drawable/ic_star_filled"
+            android:title="@string/nav_favourites" />
+        <item
+            android:id="@+id/nav_recent"
+            android:icon="@drawable/ic_history"
+            android:title="@string/nav_recent" />
+        <item
+            android:id="@+id/nav_drives"
+            android:icon="@drawable/ic_storage"
+            android:title="@string/nav_drives" />
+    </group>
+    <item android:title="@string/title_settings">
+        <menu>
+            <item
+                android:id="@+id/nav_settings"
+                android:icon="@drawable/ic_settings"
+                android:title="@string/nav_settings" />
+            <item
+                android:id="@+id/nav_diagnostics"
+                android:icon="@drawable/ic_diagnostics"
+                android:title="@string/nav_diagnostics" />
+            <item
+                android:id="@+id/nav_about"
+                android:icon="@drawable/ic_info"
+                android:title="@string/nav_about" />
+        </menu>
+    </item>
+</menu>

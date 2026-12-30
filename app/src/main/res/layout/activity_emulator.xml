@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/emulator_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black"
+    android:fitsSystemWindows="true">
+
+    <!-- Real SDL2 / Native Output Container (only rendered when libSDL2.so + libdosbox-x.so are built) -->
+    <FrameLayout
+        android:id="@+id/sdl_surface_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="true"
+        android:focusableInTouchMode="true">
+
+        <SurfaceView
+            android:id="@+id/sdl_surface_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Honest Native Core Unavailable Diagnostic Overlay -->
+    <ScrollView
+        android:id="@+id/native_missing_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="56dp"
+        android:background="@color/dos_bg_dark"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="240dp">
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MXDosBoxX.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="#281619"
+                app:strokeColor="@color/dos_red">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:contentDescription="@string/status_error"
+                            android:src="@drawable/ic_error"
+                            app:tint="@color/dos_red" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:fontFamily="monospace"
+                            android:text="@string/native_missing_title"
+                            android:textColor="@color/dos_red"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/native_missing_body"
+                        android:textColor="@color/dos_text_primary_dark"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tv_emu_lib_errors"
+                        style="@style/TextAppearance.MXDosBoxX.Mono"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@color/dos_bg_dark"
+                        android:padding="10dp"
+                        android:textColor="@color/dos_amber_light" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_emu_open_diagnostics"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:backgroundTint="@color/dos_amber"
+                            android:text="@string/action_open_diagnostics"
+                            android:textColor="@color/dos_bg_dark"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_emu_open_config"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/action_configure"
+                            android:textColor="@color/dos_text_primary_dark"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.MXDosBoxX.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        style="@style/TextAppearance.MXDosBoxX.SectionHeader"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Prepared Profile Configuration (Not Executing)" />
+
+                    <TextView
+                        android:id="@+id/tv_emu_input_echo"
+                        style="@style/TextAppearance.MXDosBoxX.Mono"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/dos_green" />
+
+                    <TextView
+                        android:id="@+id/tv_emu_conf_preview"
+                        style="@style/TextAppearance.MXDosBoxX.Mono"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/dos_text_secondary_dark"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Toggleable Emulator Top Toolbar -->
+    <LinearLayout
+        android:id="@+id/emu_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_gravity="top"
+        android:background="#E61A2128"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="8dp">
+
+        <ImageButton
+            android:id="@+id/btn_emu_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_navigate_up"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="@color/dos_text_primary_dark" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_emu_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/dos_text_primary_dark"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_emu_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="@string/status_error"
+                android:textColor="@color/dos_red"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_emu_keyboard"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_toggle_keyboard"
+            android:src="@drawable/ic_keyboard"
+            app:tint="@color/dos_amber" />
+
+        <ImageButton
+            android:id="@+id/btn_emu_mouse"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_toggle_mouse"
+            android:src="@drawable/ic_mouse"
+            app:tint="@color/dos_text_primary_dark" />
+
+        <ImageButton
+            android:id="@+id/btn_emu_drives"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_drives"
+            android:src="@drawable/ic_folder"
+            app:tint="@color/dos_text_primary_dark" />
+
+        <ImageButton
+            android:id="@+id/btn_emu_screenshot"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_screenshot"
+            android:src="@drawable/ic_camera"
+            app:tint="@color/dos_text_primary_dark" />
+
+        <ImageButton
+            android:id="@+id/btn_emu_fullscreen"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/action_toggle_fullscreen"
+            android:src="@drawable/ic_fullscreen"
+            app:tint="@color/dos_text_primary_dark" />
+    </LinearLayout>
+
+    <!-- Accessible exit control when immersive fullscreen hides toolbar -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_exit_fullscreen"
+        style="@style/Widget.MaterialComponents.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:backgroundTint="#9912171B"
+        android:text="Controls"
+        android:textColor="@color/dos_amber"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <!-- Bottom Controls Container: Trackpad Quick Bar + On-Screen DOS Virtual Keyboard -->
+    <LinearLayout
+        android:id="@+id/emu_controls_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/mouse_buttons_bar"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:background="#DD1A2128"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_mouse_mode_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:text="@string/mouse_mode_absolute"
+                android:textColor="@color/dos_amber"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_mouse_left"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:text="L-CLICK"
+                android:textColor="@color/dos_text_primary_dark"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_mouse_right"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:text="R-CLICK"
+                android:textColor="@color/dos_text_primary_dark"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_mouse_capture"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:text="@string/mouse_capture_off"
+                android:textColor="@color/dos_green"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <com.example.ui.emulator.VirtualKeyboardView
+            android:id="@+id/virtual_keyboard_view"
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:background="#E612171B" />
+    </LinearLayout>
+</FrameLayout>

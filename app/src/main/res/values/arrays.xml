@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Actual upstream-supported DOSBox-X machine types -->
+    <string-array name="dosbox_machines">
+        <item>svga_s3</item>
+        <item>svga_s3trio64</item>
+        <item>svga_s3virge</item>
+        <item>svga_et3000</item>
+        <item>svga_et4000</item>
+        <item>svga_paradise</item>
+        <item>vgaonly</item>
+        <item>ega</item>
+        <item>cga</item>
+        <item>mda</item>
+        <item>hercules</item>
+        <item>tandy</item>
+        <item>pcjr</item>
+        <item>mcga</item>
+        <item>pc98</item>
+    </string-array>
+
+    <!-- Upstream-supported CPU types -->
+    <string-array name="dosbox_cpu_types">
+        <item>auto</item>
+        <item>8086</item>
+        <item>8086_prefetch</item>
+        <item>80186</item>
+        <item>286</item>
+        <item>286_prefetch</item>
+        <item>386</item>
+        <item>386_slow</item>
+        <item>386_prefetch</item>
+        <item>486old</item>
+        <item>486</item>
+        <item>486_slow</item>
+        <item>pentium</item>
+        <item>pentium_mmx</item>
+        <item>pentium_slow</item>
+        <item>ppro_slow</item>
+    </string-array>
+
+    <!-- Upstream-supported CPU cores (dynamic_x86 is x86-only, dynamic_rec for ARM64) -->
+    <string-array name="dosbox_cpu_cores">
+        <item>auto</item>
+        <item>normal</item>
+        <item>simple</item>
+        <item>full</item>
+        <item>dynamic</item>
+    </string-array>
+
+    <!-- Safe cycle presets -->
+    <string-array name="dosbox_cycle_presets">
+        <item>auto</item>
+        <item>max</item>
+        <item>fixed 300</item>
+        <item>fixed 1000</item>
+        <item>fixed 3000</item>
+        <item>fixed 8000</item>
+        <item>fixed 15000</item>
+        <item>fixed 25000</item>
+        <item>fixed 40000</item>
+    </string-array>
+
+    <!-- Actual upstream scalers -->
+    <string-array name="dosbox_scalers">
+        <item>none</item>
+        <item>normal2x</item>
+        <item>normal3x</item>
+        <item>normal4x</item>
+        <item>advmame2x</item>
+        <item>advmame3x</item>
+        <item>hq2x</item>
+        <item>hq3x</item>
+        <item>2xsai</item>
+        <item>supereagle</item>
+        <item>tv2x</item>
+        <item>rgb2x</item>
+        <item>scan2x</item>
+    </string-array>
+
+    <!-- Sound Blaster types -->
+    <string-array name="dosbox_sbtypes">
+        <item>sb16</item>
+        <item>sbpro2</item>
+        <item>sbpro1</item>
+        <item>sb2</item>
+        <item>sb1</item>
+        <item>gb</item>
+        <item>none</item>
+    </string-array>
+
+    <!-- MIDI options (FluidSynth/MT-32 require optional native builds) -->
+    <string-array name="dosbox_mididevices">
+        <item>none</item>
+        <item>default</item>
+    </string-array>
+
+    <!-- Keyboard layouts -->
+    <string-array name="dosbox_keyboard_layouts">
+        <item>auto</item>
+        <item>us</item>
+        <item>uk</item>
+        <item>de</item>
+        <item>fr</item>
+        <item>es</item>
+        <item>it</item>
+        <item>jp</item>
+        <item>ru</item>
+    </string-array>
+
+    <!-- Joystick types -->
+    <string-array name="dosbox_joystick_types">
+        <item>auto</item>
+        <item>none</item>
+        <item>2axis</item>
+        <item>4axis</item>
+        <item>4axis_2</item>
+        <item>fcs</item>
+        <item>ch</item>
+    </string-array>
+
+    <!-- Profile icon badge choices -->
+    <string-array name="profile_groups">
+        <item>General</item>
+        <item>Games</item>
+        <item>Utilities</item>
+        <item>Development</item>
+        <item>Windows 3.x / 9x</item>
+        <item>PC-98</item>
+    </string-array>
+
+    <string-array name="drive_letters">
+        <item>C</item>
+        <item>D</item>
+        <item>E</item>
+        <item>F</item>
+        <item>A</item>
+        <item>B</item>
+    </string-array>
+
+    <string-array name="drive_media_types">
+        <item>Folder (Directory)</item>
+        <item>Floppy Image (.img/.ima)</item>
+        <item>HDD Image (.img/.vhd)</item>
+        <item>CD-ROM ISO (.iso)</item>
+        <item>CD-ROM CUE (.cue)</item>
+    </string-array>
+
+    <string-array name="theme_entries">
+        <item>Retro Dark (Default)</item>
+        <item>Classic Light</item>
+        <item>Follow System</item>
+    </string-array>
+    <string-array name="theme_values">
+        <item>dark</item>
+        <item>light</item>
+        <item>system</item>
+    </string-array>
+
+    <string-array name="sort_entries">
+        <item>Name (A–Z)</item>
+        <item>Last used</item>
+        <item>Creation date</item>
+    </string-array>
+    <string-array name="sort_values">
+        <item>name</item>
+        <item>last_used</item>
+        <item>created</item>
+    </string-array>
+
+    <string-array name="orientation_entries">
+        <item>Auto (Sensor)</item>
+        <item>Landscape</item>
+        <item>Portrait</item>
+    </string-array>
+    <string-array name="orientation_values">
+        <item>auto</item>
+        <item>landscape</item>
+        <item>portrait</item>
+    </string-array>
+
+    <string-array name="scaling_entries">
+        <item>Fit (Preserve Aspect)</item>
+        <item>Integer / Pixel-Perfect</item>
+        <item>Stretch Fullscreen (May Distort)</item>
+    </string-array>
+    <string-array name="scaling_values">
+        <item>fit</item>
+        <item>integer</item>
+        <item>stretch</item>
+    </string-array>
+
+    <string-array name="mouse_mode_entries">
+        <item>Absolute Touch</item>
+        <item>Relative Trackpad</item>
+    </string-array>
+    <string-array name="mouse_mode_values">
+        <item>absolute</item>
+        <item>relative</item>
+    </string-array>
+
+    <string-array name="vkbd_style_entries">
+        <item>Full (with Function Row)</item>
+        <item>Compact</item>
+        <item>Split (Tablet / Landscape)</item>
+    </string-array>
+    <string-array name="vkbd_style_values">
+        <item>full</item>
+        <item>compact</item>
+        <item>split</item>
+    </string-array>
+
+    <string-array name="modifier_behavior_entries">
+        <item>Momentary Latch (Tap once for next key)</item>
+        <item>Sticky Toggle (Tap on/off)</item>
+    </string-array>
+    <string-array name="modifier_behavior_values">
+        <item>latch</item>
+        <item>sticky</item>
+    </string-array>
+
+    <string-array name="mgc_conflict_entries">
+        <item>Import as copy (Default)</item>
+        <item>Replace existing (verified backup first)</item>
+        <item>Always ask during preview</item>
+    </string-array>
+    <string-array name="mgc_conflict_values">
+        <item>copy</item>
+        <item>replace</item>
+        <item>ask</item>
+    </string-array>
+</resources>

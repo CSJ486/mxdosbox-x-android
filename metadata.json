@@ -1,0 +1,6 @@
+{
+  "name": "MXDosBox-X",
+  "description": "Offline Android front end and DOS Manager for the DOSBox-X emulator, featuring profiles, SAF drive mounting, configuration editing, virtual keyboard, and native NDK build integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

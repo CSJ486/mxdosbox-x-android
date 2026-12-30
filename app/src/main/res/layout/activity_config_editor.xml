@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/mx_window_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.MXDosBoxX.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/title_config_editor" />
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/config_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/mx_toolbar_bg"
+        app:tabIndicatorColor="@color/mx_primary"
+        app:tabIndicatorHeight="3dp"
+        app:tabMode="scrollable"
+        app:tabSelectedTextColor="@color/mx_primary"
+        app:tabTextColor="#CBD5E1" />
+
+    <TextView
+        android:id="@+id/tv_unknown_keys_badge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/mx_surface_elevated"
+        android:fontFamily="monospace"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
+        android:textColor="@color/mx_secondary"
+        android:textSize="11sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="16dp">
+
+            <!-- Section 0: DOSBox / System -->
+            <LinearLayout android:id="@+id/sec_dosbox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_machine" />
+                <Spinner android:id="@+id/sp_cfg_machine" android:layout_width="match_parent" android:layout_height="48dp" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/label_memory_mb">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_cfg_memsize" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_securemode" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="12dp" android:text="@string/label_secure_mode" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/security_warning_body" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Section 1: CPU & Memory -->
+            <LinearLayout android:id="@+id/sec_cpu" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_cpu_core" />
+                <Spinner android:id="@+id/sp_cfg_core" android:layout_width="match_parent" android:layout_height="48dp" />
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/label_cpu_type" />
+                <Spinner android:id="@+id/sp_cfg_cputype" android:layout_width="match_parent" android:layout_height="48dp" />
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/label_cpu_cycles" />
+                <Spinner android:id="@+id/sp_cfg_cycles_preset" android:layout_width="match_parent" android:layout_height="48dp" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="Custom cycles value (e.g. fixed 12000)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_cfg_cycles_custom" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_xms" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="XMS Memory (dos.xms)" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_ems" android:layout_width="match_parent" android:layout_height="48dp" android:text="EMS Memory (dos.ems)" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_umb" android:layout_width="match_parent" android:layout_height="48dp" android:text="UMB Memory (dos.umb)" />
+            </LinearLayout>
+
+            <!-- Section 2: Video & Render -->
+            <LinearLayout android:id="@+id/sec_video" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_scaler" />
+                <Spinner android:id="@+id/sp_cfg_scaler" android:layout_width="match_parent" android:layout_height="48dp" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_aspect" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Preserve Aspect Ratio (render.aspect)" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_vsync" android:layout_width="match_parent" android:layout_height="48dp" android:text="V-Sync (sdl.vsync)" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:hint="SDL Output (surface / texture / opengles)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_cfg_output" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:hint="Frameskip (0–10)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_cfg_frameskip" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- Section 3: Audio & MIDI -->
+            <LinearLayout android:id="@+id/sec_audio" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_sound_device" />
+                <Spinner android:id="@+id/sp_cfg_sbtype" android:layout_width="match_parent" android:layout_height="48dp" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_pcspeaker" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="PC Speaker (speaker.pcspeaker)" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_gus" android:layout_width="match_parent" android:layout_height="48dp" android:text="Gravis Ultrasound (gus.gus)" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_cfg_nosound" android:layout_width="match_parent" android:layout_height="48dp" android:text="Mute Mixer (mixer.nosound)" />
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/label_midi_device" />
+                <Spinner android:id="@+id/sp_cfg_midi" android:layout_width="match_parent" android:layout_height="48dp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/midi_unavailable_note" android:textColor="@color/dos_yellow" android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Section 4: Input & Locale -->
+            <LinearLayout android:id="@+id/sec_input" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_keyboard_layout" />
+                <Spinner android:id="@+id/sp_cfg_kbd" android:layout_width="match_parent" android:layout_height="48dp" />
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Joystick Type" />
+                <Spinner android:id="@+id/sp_cfg_joystick" android:layout_width="match_parent" android:layout_height="48dp" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:hint="DOS Country / Code Page (e.g. 1,437)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_cfg_country" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:hint="Mouse Sensitivity (1–500)">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/et_cfg_sensitivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- Section 5: Autoexec -->
+            <LinearLayout android:id="@+id/sec_autoexec" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_autoexec" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:hint="[autoexec] commands">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_cfg_autoexec"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:minLines="10"
+                        android:textSize="12sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- Section 6: Raw dosbox-x.conf -->
+            <LinearLayout android:id="@+id/sec_raw" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/label_raw_conf" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_cfg_raw"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:gravity="top|start"
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:minLines="16"
+                        android:textSize="11sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+
+    <!-- Action Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/mx_surface"
+        android:elevation="4dp"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cfg_backup"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/action_backup"
+            android:textSize="11sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cfg_restore"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/action_restore"
+            android:textSize="11sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cfg_reset"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Reset"
+            android:textColor="@color/dos_red"
+            android:textSize="11sp" />
+
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cfg_save"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/mx_primary"
+            android:text="@string/action_save"
+            android:textColor="@color/mx_on_primary" />
+    </LinearLayout>
+</LinearLayout>

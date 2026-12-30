@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MXDosBox-X</string>
+    <string name="app_subtitle">DOSBox-X Android Front End</string>
+
+    <!-- Screen Titles -->
+    <string name="title_dos_manager">DOS Manager</string>
+    <string name="title_setup_wizard">First-Run Setup</string>
+    <string name="title_profile_editor">Profile Editor</string>
+    <string name="title_profile_validation">Profile Validation</string>
+    <string name="title_config_editor">DOSBox-X Configuration</string>
+    <string name="title_drive_manager">Drive &amp; File Manager</string>
+    <string name="title_emulator">Emulator Session</string>
+    <string name="title_settings">Settings</string>
+    <string name="title_diagnostics">Diagnostics &amp; Capabilities</string>
+    <string name="title_about">About MXDosBox-X</string>
+
+    <!-- Navigation Drawer -->
+    <string name="nav_profiles">DOS Profiles</string>
+    <string name="nav_favourites">Favourites</string>
+    <string name="nav_recent">Recent Files &amp; Profiles</string>
+    <string name="nav_drives">Drive &amp; File Manager</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+    <string name="nav_about">About &amp; Licenses</string>
+    <string name="nav_header_subtitle">Offline native front end</string>
+    <string name="cd_open_drawer">Open navigation drawer</string>
+    <string name="cd_close_drawer">Close navigation drawer</string>
+    <string name="cd_navigate_up">Navigate back</string>
+
+    <!-- Tabs & Filters -->
+    <string name="tab_all_profiles">All</string>
+    <string name="tab_favourites">Favourites</string>
+    <string name="tab_recent">Recent</string>
+    <string name="hint_search_profiles">Search profiles…</string>
+    <string name="sort_label">Sort</string>
+    <string name="sort_name">Name (A–Z)</string>
+    <string name="sort_last_used">Last used</string>
+    <string name="sort_created">Creation date</string>
+    <string name="action_new_profile">New Profile</string>
+    <string name="action_import_conf">Import Configuration (.conf)</string>
+    <string name="action_export_conf">Export Configuration (.conf)</string>
+    <string name="action_wizard">Setup Wizard</string>
+
+    <!-- Profile Actions -->
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_configure">Configure</string>
+    <string name="action_drives">Drives</string>
+    <string name="action_validate">Validate</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_ok">OK</string>
+    <string name="action_reset_defaults">Reset to Defaults</string>
+    <string name="action_backup">Backup Conf</string>
+    <string name="action_restore">Restore Backup</string>
+    <string name="action_add_drive">Add Drive</string>
+    <string name="action_pick_folder">Pick Folder (SAF)</string>
+    <string name="action_pick_image">Pick Disk/ISO Image</string>
+    <string name="action_export_file">Export File</string>
+    <string name="action_import_file">Import File</string>
+    <string name="action_mount">Mount</string>
+    <string name="action_unmount">Unmount</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="action_clear_cache">Clear Staged Cache</string>
+    <string name="action_open_diagnostics">Open Diagnostics</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_finish">Finish</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_toggle_keyboard">Keyboard</string>
+    <string name="action_toggle_mouse">Mouse Mode</string>
+    <string name="action_toggle_fullscreen">Fullscreen</string>
+    <string name="action_screenshot">Screenshot</string>
+    <string name="action_more_options">More options</string>
+    <string name="cd_favourite_toggle">Toggle favourite</string>
+    <string name="cd_profile_icon">Profile badge</string>
+
+    <!-- Status Badges -->
+    <string name="status_stopped">STOPPED</string>
+    <string name="status_running">RUNNING</string>
+    <string name="status_paused">PAUSED</string>
+    <string name="status_error">CORE MISSING</string>
+    <string name="status_native_missing_short">Native libdosbox-x.so not built</string>
+    <string name="status_never_run">Never run</string>
+    <string name="status_no_drives">No drives mounted</string>
+    <string name="status_valid">Valid</string>
+    <string name="status_warning">Warning</string>
+    <string name="status_invalid">Error</string>
+
+    <!-- Empty States -->
+    <string name="empty_profiles_title">No DOS Profiles Yet</string>
+    <string name="empty_profiles_msg">Create a new DOS profile, import a dosbox-x.conf file, or run the Setup Wizard to create a safe default profile. No copyrighted DOS or game files are bundled.</string>
+    <string name="empty_favourites_title">No Favourite Profiles</string>
+    <string name="empty_favourites_msg">Star any profile to pin it here for quick launching.</string>
+    <string name="empty_recent_title">No Recent Activity</string>
+    <string name="empty_recent_msg">Recently accessed profiles, configuration files, and staged media will appear here.</string>
+    <string name="empty_drives_title">No Drives Mapped</string>
+    <string name="empty_drives_msg">Use Android SAF to select a folder for C: or mount a supported floppy, HDD, ISO, or CUE image.</string>
+    <string name="empty_files_title">Empty App DOS Storage</string>
+    <string name="empty_files_msg">Import files via SAF into app-controlled storage or mount a folder to browse files.</string>
+
+    <!-- Dialogs & Confirmations -->
+    <string name="dialog_delete_profile_title">Delete Profile</string>
+    <string name="dialog_delete_profile_msg">Delete \"%1$s\" and its profile configuration? User folders selected through SAF will not be deleted.</string>
+    <string name="dialog_rename_profile_title">Rename Profile</string>
+    <string name="dialog_duplicate_profile_title">Duplicate Profile</string>
+    <string name="dialog_duplicate_profile_msg">Duplicate \"%1$s\" configuration? Large staged disk images are not copied by default.</string>
+    <string name="dialog_reset_conf_title">Reset Configuration</string>
+    <string name="dialog_reset_conf_msg">Reset this profile\'s dosbox-x.conf to safe default values? A backup will be created automatically.</string>
+    <string name="dialog_exit_confirm_title">Exit MXDosBox-X?</string>
+    <string name="dialog_exit_confirm_msg">Close the DOS Manager?</string>
+    <string name="dialog_large_file_title">Large File Warning</string>
+    <string name="dialog_large_file_msg">This file is %1$s. Available app storage is %2$s. Staging it copies the file into private app storage. Continue?</string>
+    <string name="dialog_delete_file_title">Delete Staged File</string>
+    <string name="dialog_delete_file_msg">Permanently delete \"%1$s\" from app-managed storage?</string>
+
+    <!-- Native Core Honest Banner -->
+    <string name="native_missing_title">Native DOSBox-X Core Not Packaged</string>
+    <string name="native_missing_body">This build does not contain the compiled native libraries (libSDL2.so, libdosbox-x.so, libmxdosbox_jni.so). This environment has no Android NDK or Autotools toolchain, so no fake emulator or placeholder .so files are included.\n\nBuild the real native libraries using scripts/build_dosboxx_android.sh or the GitHub Actions workflow (.github/workflows/android.yml), then rebuild the APK.</string>
+    <string name="security_warning_title">Security Notice (Upstream DOSBox-X)</string>
+    <string name="security_warning_body">DOSBox-X is not a security boundary. Untrusted guest programs may trigger emulator bugs. Keep guest files inside app-controlled storage, avoid privileged execution, and enable Secure Mode when running unknown software.</string>
+
+    <!-- Setup Wizard -->
+    <string name="wizard_step1_title">Welcome to MXDosBox-X</string>
+    <string name="wizard_step1_body">MXDosBox-X is an offline Android front end for the real DOSBox-X emulator (GNU GPLv2). No copyrighted DOS, Windows, PC BIOS, PC-98 ROM, or game files are bundled.\n\nYour files stay inside app-controlled storage or user-selected SAF folders.</string>
+    <string name="wizard_step2_title">Create Default Profile</string>
+    <string name="wizard_step2_body">Configure a safe default virtual machine profile. You can edit every DOSBox-X setting later.</string>
+    <string name="wizard_step3_title">Native Core Status</string>
+    <string name="wizard_step3_body">Review the detected native emulator library status before entering the DOS Manager.</string>
+
+    <!-- Profile Editor Labels -->
+    <string name="label_profile_name">Profile Name</string>
+    <string name="label_profile_tag">Short Label / Badge (max 4 chars)</string>
+    <string name="label_profile_group">Category / Group</string>
+    <string name="label_profile_desc">Notes / Description</string>
+    <string name="label_profile_icon">Icon Color / Emblem</string>
+    <string name="label_machine">Machine Type</string>
+    <string name="label_cpu_type">CPU Type</string>
+    <string name="label_cpu_core">CPU Core</string>
+    <string name="label_cpu_cycles">CPU Cycles</string>
+    <string name="label_memory_mb">Memory (MB)</string>
+    <string name="label_video_adapter">Video / SVGA Adapter</string>
+    <string name="label_sound_device">Sound Blaster Type</string>
+    <string name="label_midi_device">MIDI Device</string>
+    <string name="label_keyboard_layout">Keyboard Layout</string>
+    <string name="label_scaler">Scaler</string>
+    <string name="label_secure_mode">Enable Secure Mode</string>
+    <string name="label_autoexec">Autoexec Commands</string>
+    <string name="label_drive_letter">Drive Letter</string>
+    <string name="label_media_type">Media Type</string>
+    <string name="label_source_uri">Source Path / SAF URI</string>
+    <string name="label_label_or_volume">Volume Label</string>
+    <string name="label_read_only">Read-only mount</string>
+    <string name="label_copy_disk_hint">Keep large disk images unlinked until copied</string>
+    <string name="label_raw_conf">Raw dosbox-x.conf</string>
+    <string name="label_section">Section</string>
+    <string name="label_unknown_preserved">%1$d unknown/advanced keys preserved</string>
+
+    <!-- Config Editor Tabs -->
+    <string name="cfg_tab_dosbox">DOSBox / System</string>
+    <string name="cfg_tab_cpu">CPU &amp; Memory</string>
+    <string name="cfg_tab_video">Video &amp; Render</string>
+    <string name="cfg_tab_audio">Audio &amp; MIDI</string>
+    <string name="cfg_tab_input">Input &amp; Locale</string>
+    <string name="cfg_tab_autoexec">Autoexec</string>
+    <string name="cfg_tab_raw">Raw .conf</string>
+
+    <!-- Virtual Keyboard & Controls -->
+    <string name="vkbd_mode_qwerty">QWERTY</string>
+    <string name="vkbd_mode_numpad">NUM</string>
+    <string name="vkbd_mode_fn">FN / NAV</string>
+    <string name="vkbd_compact">Compact</string>
+    <string name="vkbd_opacity">Opacity</string>
+    <string name="vkbd_size">Height</string>
+    <string name="mouse_mode_absolute">Absolute Touch</string>
+    <string name="mouse_mode_relative">Trackpad (Relative)</string>
+    <string name="mouse_capture_on">Captured</string>
+    <string name="mouse_capture_off">Released</string>
+
+    <!-- Drive Manager -->
+    <string name="tab_mounted_drives">Mounted Drives</string>
+    <string name="tab_app_storage">App DOS Storage</string>
+    <string name="storage_summary_fmt">Available: %1$s | Staged: %2$s</string>
+    <string name="saf_status_ok">SAF permission persisted</string>
+    <string name="saf_status_revoked">SAF permission revoked</string>
+    <string name="saf_status_internal">App-managed private storage</string>
+    <string name="midi_unavailable_note">MIDI backends (FluidSynth / MT-32) require native compilation and user-supplied SoundFonts/ROMs.</string>
+    <string name="save_state_unavailable_note">Save/load states are disabled until verified with the native DOSBox-X core on Android.</string>
+
+    <!-- Toasts / Messages -->
+    <string name="msg_profile_saved">Profile saved</string>
+    <string name="msg_profile_deleted">Profile deleted</string>
+    <string name="msg_profile_duplicated">Profile duplicated</string>
+    <string name="msg_conf_saved">Configuration saved</string>
+    <string name="msg_conf_imported">Configuration imported</string>
+    <string name="msg_conf_exported">Configuration exported</string>
+    <string name="msg_conf_backup_ok">Configuration backup saved</string>
+    <string name="msg_conf_restore_ok">Configuration restored from backup</string>
+    <string name="msg_conf_no_backup">No backup found for this profile</string>
+    <string name="msg_conf_invalid_syntax">Configuration validation failed: %1$s</string>
+    <string name="msg_drive_mounted">Drive %1$s: mapped</string>
+    <string name="msg_drive_unmounted">Drive %1$s: removed</string>
+    <string name="msg_file_imported">File imported to app storage</string>
+    <string name="msg_file_exported">File exported via SAF</string>
+    <string name="msg_file_deleted">File deleted</string>
+    <string name="msg_cache_cleared">Staged cache cleared (%1$s freed)</string>
+    <string name="msg_operation_failed">Operation failed: %1$s</string>
+    <string name="msg_screenshot_unavailable">Screenshot capture requires an active SDL2 surface from the native DOSBox-X core.</string>
+    <string name="msg_feature_not_built">Not available: native DOSBox-X core is not packaged in this build.</string>
+    <string name="msg_name_required">Profile name is required</string>
+
+    <!-- About -->
+    <string name="about_license_heading">License &amp; Source Notice</string>
+    <string name="about_license_body">MXDosBox-X integrates the DOSBox-X project (https://github.com/joncampbell123/dosbox-x) under the terms of the GNU General Public License version 2 (GPLv2).\n\nPinned upstream release reference: dosbox-x-v2026.12.01\nSDL2 Android backend reference: release-2.32.2 (zlib License)\n\nNo copyrighted DOS, Windows, BIOS, ROM, or commercial game files are redistributed with this application. Source code, patch set, and license notices are documented in docs/LICENSES.md and docs/NATIVE_PORT_NOTES.md.</string>
+    <string name="about_source_repo">Upstream: https://github.com/joncampbell123/dosbox-x</string>
+
+    <!-- Validation Screen -->
+    <string name="validation_summary_pass">All configuration checks passed.</string>
+    <string name="validation_summary_issues">Found %1$d error(s) and %2$d warning(s).</string>
+
+    <!-- MGC Profile Bundles (.mgc) -->
+    <string name="action_import_mgc">Import Profile (.mgc)</string>
+    <string name="action_export_mgc">Export Profile (.mgc)</string>
+    <string name="action_export_all_mgc">Export All Profiles (.mgc)</string>
+    <string name="action_validate_mgc">Validate MGC Package</string>
+    <string name="action_share_mgc">Share .mgc</string>
+    <string name="action_view_mgc_history">View MGC History</string>
+    <string name="action_clear_mgc_history">Clear MGC History</string>
+    <string name="action_choose_save_location">Choose Save Location…</string>
+    <string name="saf_status_relink_required">Relink required (external media omitted)</string>
+    <string name="mgc_export_title">Export Profile (.mgc)</string>
+    <string name="mgc_include_assets_label">Include optional drive assets / disk images</string>
+    <string name="mgc_import_preview_title">Import Profile Preview (.mgc)</string>
+    <string name="mgc_conflict_copy">Import as copy</string>
+    <string name="mgc_conflict_replace">Replace existing profile (creates verified backup)</string>
+    <string name="msg_mgc_export_ok">Exported %1$s (%2$s)</string>
+    <string name="msg_mgc_import_ok">Imported \"%1$s\" in STOPPED state</string>
+    <string name="msg_mgc_history_cleared">MGC history cleared</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/mx_window_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.MXDosBoxX.Toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/title_diagnostics" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.MXDosBoxX.Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                    <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Native Capability Report" />
+                    <TextView android:id="@+id/tv_diag_capabilities" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/mx_text_primary" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.MXDosBoxX.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                    <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Shared Library Probe Results" />
+                    <TextView android:id="@+id/tv_diag_libraries" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/dos_amber_light" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.MXDosBoxX.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                    <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Unavailable / Not Compiled Features" />
+                    <TextView android:id="@+id/tv_diag_unavailable" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/mx_text_secondary" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.MXDosBoxX.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                    <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="MGC Profile Package Validation" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_diag_validate_mgc" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="@string/action_validate_mgc" />
+                    <TextView android:id="@+id/tv_diag_mgc_report" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Select a .mgc file via SAF to inspect its manifest, checksums, and compatibility without importing." android:textColor="@color/mx_text_secondary" android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.MXDosBoxX.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp">
+                    <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bounded Runtime Diagnostic Log" />
+                    <TextView android:id="@+id/tv_diag_log" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/dos_green" android:textSize="11sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
