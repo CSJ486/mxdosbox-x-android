@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Pinned target toolchain for MXDosBox-X native Android build
-PINNED_COMPILE_SDK="platforms;android-30"
-PINNED_BUILD_TOOLS="build-tools;30.0.3"
+PINNED_COMPILE_SDK="platforms;android-37.0"
+PINNED_BUILD_TOOLS="build-tools;37.0.0"
 PINNED_NDK_VERSION="${PINNED_NDK_VERSION:-25.2.9519653}"
 
 echo "==> MXDosBox-X Android environment check"
@@ -44,12 +44,12 @@ fi
 
 if [[ -n "$SDKMANAGER" ]]; then
   echo "Using sdkmanager: $SDKMANAGER"
-  if [[ ! -d "$SDK_ROOT/platforms/android-30" ]]; then
+  if [[ ! -d "$SDK_ROOT/platforms/android-37.0" ]]; then
     echo "Installing $PINNED_COMPILE_SDK ..."
     yes | "$SDKMANAGER" --licenses >/dev/null || true
     "$SDKMANAGER" "$PINNED_COMPILE_SDK"
   fi
-  if [[ ! -d "$SDK_ROOT/build-tools/30.0.3" ]]; then
+  if [[ ! -d "$SDK_ROOT/build-tools/37.0.0" ]]; then
     echo "Installing $PINNED_BUILD_TOOLS ..."
     "$SDKMANAGER" "$PINNED_BUILD_TOOLS"
   fi

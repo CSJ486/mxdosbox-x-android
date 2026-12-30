@@ -527,13 +527,32 @@ if updated is None:
     raise RuntimeError(f"Could not patch {link_var} or CXXLINK with $(CXXLD) in src/Makefile")
 text = updated
 
+# Wrap static archive list in --start-group/--end-group to resolve circular
+# inter-library dependencies when linking libdosbox-x.so with clang/ld.lld.
+ldadd_var = f"$({safe_name}_LDADD)"
+target_rule = re.compile(
+    rf"^(\t[^\n]*\$\({re.escape(link_var)}\)[^\n]*){re.escape(ldadd_var)}",
+    re.MULTILINE,
+)
+if target_rule.search(text):
+    text = target_rule.sub(
+        lambda m: f"{m.group(1)}-Wl,--start-group {ldadd_var} -Wl,--end-group",
+        text,
+        count=1,
+    )
+
 with open(makefile_path, "w", encoding="utf-8") as f:
     f.write(text)
 print(bin_name)
 PY
 )"
 
-make -j"$(nproc)"
+MAKE_LOG="$WORK_ROOT/dosbox-x-make.log"
+if ! make -j"$(nproc)" 2>&1 | tee "$MAKE_LOG"; then
+  echo "=== DOSBox-X make failed; matching compiler/linker errors ===" >&2
+  grep -n -E '(error:|fatal error:|undefined reference|undefined symbol|ld\.lld:|clang(\+\+)?: error)' "$MAKE_LOG" | tail -n 80 >&2 || true
+  exit 1
+fi
 popd >/dev/null
 
 BUILT_SO="$DOSBOXX_BUILD/src/$BINARY_NAME"
