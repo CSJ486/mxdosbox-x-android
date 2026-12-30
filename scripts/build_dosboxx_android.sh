@@ -166,6 +166,40 @@ git -C "$DOSBOXX_SRC" checkout -- .
 DOSBOXX_REV="$(git -C "$DOSBOXX_SRC" rev-parse HEAD)"
 echo "Upstream DOSBox-X commit: $DOSBOXX_REV"
 
+echo "==> Patching configure.ac for Android Bionic (omit -lrt and direct LPT hardware passthrough)"
+python3 - "$DOSBOXX_SRC/configure.ac" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8", errors="replace") as f:
+    src = f.read()
+
+if "MXDOSBOX_ANDROID_CONFIGURE_PATCH" in src:
+    sys.exit(0)
+
+# 1. Android Bionic has no librt (-lrt). Leaving LIBS="$LIBS -lrt" inside *-*-linux*)
+# breaks all subsequent AC_CHECK_LIB / AC_LINK_IFELSE checks (-lz, -lpng, -latomic).
+rt_pattern = re.compile(r'^([ \t]*)(LIBS="\$LIBS\s+-lrt"[^\n]*)$', re.MULTILINE)
+src, rt_count = rt_pattern.subn(
+    r'\1# MXDOSBOX_ANDROID_CONFIGURE_PATCH\n\1case "$host" in\n\1  *-android*) ;;\n\1  *) \2 ;;\n\1esac',
+    src,
+)
+if rt_count == 0:
+    raise RuntimeError("Could not locate LIBS=\"$LIBS -lrt\" in configure.ac")
+
+# 2. Android sandbox has no PC parallel port (/dev/parport* / ppdev).
+lpt_pattern = re.compile(r'^([ \t]*)(AC_DEFINE\s*\(\s*C_DIRECTLPT\b[^\n]*\))$', re.MULTILINE)
+src, lpt_count = lpt_pattern.subn(
+    r'\1case "$host" in\n\1  *-android*) ;;\n\1  *) \2 ;;\n\1esac',
+    src,
+)
+
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+print(f"Patched configure.ac successfully (rt_guards={rt_count}, directlpt_guards={lpt_count}).")
+PY
+
 echo "==> Applying Android shared-library entry & lifecycle bridge to src/gui/sdlmain.cpp"
 python3 - "$DOSBOXX_SRC/src/gui/sdlmain.cpp" <<'PY'
 import re
@@ -182,7 +216,6 @@ preamble = """#ifndef MXDOSBOX_ANDROID_ENTRY_SHIM
 #define MXDOSBOX_ANDROID_ENTRY_SHIM 1
 #ifdef __ANDROID__
 #include <atomic>
-#include <unistd.h>
 #include <android/log.h>
 static std::atomic<bool> g_mxdosbox_shutdown_requested{false};
 static std::atomic<bool> g_mxdosbox_pause_requested{false};
@@ -211,7 +244,7 @@ gfx_hook = """
                 throw(0);
             }
         }
-        usleep(16000);
+        SDL_Delay(16);
     }
 #endif
 """
@@ -276,7 +309,7 @@ rm -rf "$DOSBOXX_BUILD"
 mkdir -p "$DOSBOXX_BUILD"
 
 pushd "$DOSBOXX_SRC" >/dev/null
-if [[ ! -x "./configure" && -x "./autogen.sh" ]]; then
+if [[ -x "./autogen.sh" ]]; then
   ./autogen.sh
 fi
 popd >/dev/null
@@ -285,10 +318,31 @@ popd >/dev/null
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH
 
+echo "==> Verifying cross-link against SDL2, static zlib, and static libpng"
+cat > "$DOSBOXX_BUILD/link_probe.c" <<'EOF'
+#include <SDL.h>
+#include <zlib.h>
+#include <png.h>
+int main(void) {
+    SDL_version v;
+    SDL_GetVersion(&v);
+    z_stream zs;
+    zs.zalloc = Z_NULL;
+    zs.zfree = Z_NULL;
+    zs.opaque = Z_NULL;
+    inflateEnd(&zs);
+    return (int)png_access_version_number() & 0;
+}
+EOF
+"$CC" -O2 -fPIC -I"$PREFIX/include" -I"$PREFIX/include/SDL2" -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED \
+  "$DOSBOXX_BUILD/link_probe.c" -o "$DOSBOXX_BUILD/link_probe" \
+  -L"$PREFIX/lib" -lpng -lz -lSDL2 -llog -landroid -static-libstdc++
+rm -f "$DOSBOXX_BUILD/link_probe" "$DOSBOXX_BUILD/link_probe.c"
+
 pushd "$DOSBOXX_BUILD" >/dev/null
-if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN_HANDLED" \
-     CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN_HANDLED" \
-     CXXFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN_HANDLED" \
+if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
+     CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
+     CXXFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      LDFLAGS="-L$PREFIX/lib -llog -landroid -static-libstdc++" \
      ac_cv_header_linux_kvm_h=no \
      ac_cv_header_iconv_h=no \
@@ -306,8 +360,10 @@ if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN
        --disable-gamelink \
        --disable-alsa-midi \
        --disable-sdlnet; then
-  echo "=== DOSBox-X configure failed; last 120 lines of config.log ===" >&2
-  tail -n 120 config.log >&2 || true
+  echo "=== DOSBox-X configure failed; matching conftest errors in config.log ===" >&2
+  grep -n -B2 -A20 -E 'error:|unable to find|cannot find|undefined reference|undefined symbol' config.log | tail -n 120 >&2 || true
+  echo "=== Last 60 lines of config.log ===" >&2
+  tail -n 60 config.log >&2 || true
   exit 1
 fi
 

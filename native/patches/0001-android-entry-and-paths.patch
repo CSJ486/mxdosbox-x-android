@@ -18,7 +18,8 @@
 +// 4. Export `dosbox_x_android_request_shutdown(void)` and
 +//    `dosbox_x_android_set_paused(int paused)` with default ELF visibility, waking
 +//    `GFX_Events()` via `SDL_PushEvent`.
-+// 5. Link generated `src/Makefile` target as a PIC shared library (`libdosbox-x.so`)
++// 5. Patch configure.ac so Android Bionic (*-android*) skips -lrt and C_DIRECTLPT.
++// 6. Link generated `src/Makefile` target as a PIC shared library (`libdosbox-x.so`)
 +//    against static PIC `zlib` (`v1.3.1`), static PIC `libpng` (`v1.6.44`), and
 +//    shared `libSDL2.so` (`release-2.32.2`), verifying exported ELF symbols via
 +//    `llvm-readelf` and `llvm-nm`.
