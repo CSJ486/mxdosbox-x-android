@@ -1,37 +1,48 @@
-name: Android Build (MXDosBox-X)
+name: Android Build & Release (MXDosBox-X)
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
+    inputs:
+      build_release:
+        description: "Build Release APKs (uses secrets or ephemeral ad-hoc CI key when unset)"
+        required: false
+        type: boolean
+        default: true
+      publish_github_release:
+        description: "Publish Debug and Release GitHub Releases"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-jobs:
-  build:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 90
+env:
+  PINNED_NDK_VERSION: "25.2.9519653"
+  DOSBOXX_TAG: "dosbox-x-v2026.12.01"
+  SDL2_TAG: "release-2.32.2"
+  ALL_ABIS: "arm64-v8a armeabi-v7a x86_64 x86"
 
-    env:
-      PINNED_NDK_VERSION: "25.2.9519653"
-      DOSBOXX_TAG: "dosbox-x-v2026.12.01"
-      SDL2_TAG: "release-2.32.2"
-      ABIS: "arm64-v8a"
+jobs:
+  build-native:
+    name: Build Native (${{ matrix.abi }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64, x86]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
 
       - name: Set up Android SDK & NDK
         run: |
@@ -66,6 +77,80 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool libtool-bin pkg-config cmake ninja-build make python3 zip unzip
 
+      - name: Cache native build prefix (${{ matrix.abi }})
+        uses: actions/cache@v4
+        with:
+          path: build-native/${{ matrix.abi }}
+          key: native-v4-${{ runner.os }}-${{ matrix.abi }}-${{ env.PINNED_NDK_VERSION }}-${{ env.DOSBOXX_TAG }}-${{ env.SDL2_TAG }}-${{ hashFiles('scripts/build_dosboxx_android.sh') }}
+
+      - name: Make build scripts executable
+        run: chmod +x scripts/*.sh gradlew
+
+      - name: Cross-compile DOSBox-X & SDL2 (${{ matrix.abi }})
+        run: |
+          mkdir -p build-logs
+          bash scripts/build_dosboxx_android.sh "${{ matrix.abi }}" 2>&1 | tee "build-logs/native-${{ matrix.abi }}.log"
+
+      - name: Upload native libraries (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-jniLibs-${{ matrix.abi }}
+          path: app/src/main/jniLibs/${{ matrix.abi }}/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload native build log (${{ matrix.abi }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-logs-${{ matrix.abi }}
+          path: |
+            build-logs/native-${{ matrix.abi }}.log
+            build-native/${{ matrix.abi }}/dosbox-x-make.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build-apk:
+    name: Build Split & Universal APKs (Debug & Release)
+    needs: build-native
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f -perm -u+x 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            echo "ERROR: sdkmanager not found under $SDK_ROOT/cmdline-tools" >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "ndk;${PINNED_NDK_VERSION}"
+          {
+            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
+            echo "ANDROID_HOME=$SDK_ROOT"
+            echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/${PINNED_NDK_VERSION}"
+            echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/${PINNED_NDK_VERSION}"
+          } >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+
       - name: Cache Gradle packages
         uses: actions/cache@v4
         with:
@@ -76,11 +161,24 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      - name: Cache native build prefix
-        uses: actions/cache@v4
+      - name: Download compiled native libraries for all ABIs
+        uses: actions/download-artifact@v4
         with:
-          path: build-native
-          key: native-v3-${{ runner.os }}-${{ env.ABIS }}-${{ env.PINNED_NDK_VERSION }}-${{ env.DOSBOXX_TAG }}-${{ env.SDL2_TAG }}-${{ hashFiles('scripts/build_dosboxx_android.sh') }}
+          pattern: native-jniLibs-*
+          path: app/src/main/jniLibs
+          merge-multiple: false
+
+      - name: Arrange downloaded native libraries by ABI
+        run: |
+          set -euo pipefail
+          for abi in $ALL_ABIS; do
+            if [[ -d "app/src/main/jniLibs/native-jniLibs-$abi" ]]; then
+              mkdir -p "app/src/main/jniLibs/$abi"
+              mv "app/src/main/jniLibs/native-jniLibs-$abi"/* "app/src/main/jniLibs/$abi/"
+              rmdir "app/src/main/jniLibs/native-jniLibs-$abi"
+            fi
+            ls -lh "app/src/main/jniLibs/$abi"
+          done
 
       - name: Verify Android environment
         run: bash scripts/setup_android_env.sh
@@ -88,29 +186,33 @@ jobs:
       - name: Make build scripts executable
         run: chmod +x scripts/*.sh gradlew
 
-      - name: Build Debug APK with native DOSBox-X
+      - name: Build Debug split & universal APKs
+        env:
+          ABIS: ${{ env.ALL_ABIS }}
+          SKIP_NATIVE: "1"
         run: bash scripts/build_android_apk.sh assembleDebug
 
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      - name: Validate Debug APK artifacts
-        run: bash scripts/validate_artifacts.sh
-
-      - name: Build Release APK (when signing secrets are configured)
+      - name: Build Release split & universal APKs
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_release != false }}
         env:
+          ABIS: ${{ env.ALL_ABIS }}
+          SKIP_NATIVE: "1"
           KEYSTORE_PATH: ${{ secrets.ANDROID_KEYSTORE_PATH }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          RESOLVED_KS="${KEYSTORE_PATH:-$PWD/my-upload-key.jks}"
-          if [[ -f "$RESOLVED_KS" && -n "$STORE_PASSWORD" && -n "$KEY_PASSWORD" ]]; then
-            bash scripts/build_android_apk.sh assembleRelease
-          else
-            echo "Release signing keystore or secrets not configured; skipping :app:assembleRelease (Debug APK built and validated)."
-          fi
+          CI_ADHOC_RELEASE_SIGNING: "true"
+        run: bash scripts/build_android_apk.sh assembleRelease
 
-      - name: Package release archive
+      - name: Validate split & universal APKs
+        env:
+          ABIS: ${{ env.ALL_ABIS }}
+        run: bash scripts/validate_artifacts.sh all
+
+      - name: Package Debug & Release distributions
         run: bash scripts/package_release.sh
 
       - name: Upload build artifacts
@@ -122,3 +224,157 @@ jobs:
             release-dist/
             build-logs/
           if-no-files-found: warn
+          retention-days: 14
+
+  publish-releases:
+    name: Publish GitHub Releases (Debug & Release)
+    needs: build-apk
+    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.publish_github_release != false) }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download packaged distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: mxdosbox-x-artifacts
+          path: artifacts
+
+      - name: Publish Debug and Release GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          RUN_NUMBER: ${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          DIST_DIR="artifacts/release-dist"
+          if [[ ! -d "$DIST_DIR" ]]; then
+            echo "ERROR: Packaged distribution directory not found at $DIST_DIR" >&2
+            exit 1
+          fi
+
+          VERSION_NAME="$(tr -d '[:space:]' < "$DIST_DIR/VERSION.txt")"
+          SIGNING_MODE="$(tr -d '[:space:]' < "$DIST_DIR/RELEASE_SIGNING_MODE.txt")"
+
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            RELEASE_TAG="$REF_NAME"
+            DEBUG_TAG="${REF_NAME}-debug"
+            UPDATE_ROLLING="false"
+          else
+            RELEASE_TAG="v${VERSION_NAME}"
+            DEBUG_TAG="v${VERSION_NAME}-debug"
+            UPDATE_ROLLING="true"
+          fi
+
+          publish_one_release() {
+            local tag="$1"
+            local title="$2"
+            local notes_file="$3"
+            local prerelease_flag="$4"
+            shift 4
+            local assets=("$@")
+
+            if [[ ${#assets[@]} -eq 0 ]]; then
+              echo "Skipping $tag (no assets)."
+              return 0
+            fi
+
+            if gh release view "$tag" >/dev/null 2>&1; then
+              if [[ "$UPDATE_ROLLING" == "true" ]]; then
+                echo "==> Updating existing rolling release $tag"
+                gh release upload "$tag" "${assets[@]}" --clobber
+                gh release edit "$tag" --title "$title" --notes-file "$notes_file" --target "$COMMIT_SHA" $prerelease_flag
+              else
+                echo "==> Updating existing tag release $tag assets"
+                gh release upload "$tag" "${assets[@]}" --clobber
+                gh release edit "$tag" --title "$title" --notes-file "$notes_file" $prerelease_flag
+              fi
+            else
+              echo "==> Creating GitHub release $tag"
+              gh release create "$tag" "${assets[@]}" \
+                --target "$COMMIT_SHA" \
+                --title "$title" \
+                --notes-file "$notes_file" \
+                $prerelease_flag
+            fi
+          }
+
+          # 1. Debug Pre-Release
+          if [[ -d "$DIST_DIR/debug" ]]; then
+            shopt -s nullglob
+            DEBUG_ASSETS=(
+              "$DIST_DIR/debug"/*.apk
+              "$DIST_DIR/debug/SHA256SUMS.txt"
+              "$DIST_DIR"/MXDosBox-X-*-debug.zip
+            )
+            shopt -u nullglob
+
+            cat > debug-notes.md <<EOF
+          ## MXDosBox-X \`v${VERSION_NAME}\` — Debug Build (#${RUN_NUMBER})
+
+          Includes split and universal APKs with native DOSBox-X (\`${DOSBOXX_TAG}\`) and SDL2 (\`${SDL2_TAG}\`):
+          - \`arm64-v8a\` — Modern 64-bit ARM devices (recommended)
+          - \`armeabi-v7a\` — Older 32-bit ARM devices
+          - \`x86_64\` — 64-bit x86 emulators / ChromeOS
+          - \`x86\` — 32-bit x86 emulators / legacy tablets
+          - \`universal\` — All 4 architectures in a single APK
+
+          Commit: \`${COMMIT_SHA}\`
+          Signed with: Android debug key (\`debugConfig\`).
+          EOF
+
+            publish_one_release \
+              "$DEBUG_TAG" \
+              "MXDosBox-X v${VERSION_NAME} (Debug)" \
+              debug-notes.md \
+              "--prerelease" \
+              "${DEBUG_ASSETS[@]}"
+          fi
+
+          # 2. Release GitHub Release
+          if [[ -d "$DIST_DIR/release" ]]; then
+            shopt -s nullglob
+            RELEASE_ASSETS=(
+              "$DIST_DIR/release"/*.apk
+              "$DIST_DIR/release/SHA256SUMS.txt"
+              "$DIST_DIR/RELEASE_METADATA.txt"
+              "$DIST_DIR"/MXDosBox-X-*-release.zip
+            )
+            shopt -u nullglob
+
+            RELEASE_PRERELEASE=""
+            if [[ "$VERSION_NAME" == *-* ]]; then
+              RELEASE_PRERELEASE="--prerelease"
+            fi
+            if [[ "$SIGNING_MODE" == "adhoc-ci" ]]; then
+              RELEASE_PRERELEASE="--prerelease"
+              SIGNING_NOTE="Signed with an ephemeral ad-hoc CI key (installable, but NOT upgradeable across builds or suitable for Play Store). Configure \`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_STORE_PASSWORD\`, and \`ANDROID_KEY_PASSWORD\` secrets for persistent production signing."
+            else
+              SIGNING_NOTE="Signed with configured release upload keystore."
+            fi
+
+            cat > release-notes.md <<EOF
+          ## MXDosBox-X \`v${VERSION_NAME}\` — Release Build (#${RUN_NUMBER})
+
+          Includes split and universal APKs with native DOSBox-X (\`${DOSBOXX_TAG}\`) and SDL2 (\`${SDL2_TAG}\`):
+          - \`arm64-v8a\` — Modern 64-bit ARM devices (recommended)
+          - \`armeabi-v7a\` — Older 32-bit ARM devices
+          - \`x86_64\` — 64-bit x86 emulators / ChromeOS
+          - \`x86\` — 32-bit x86 emulators / legacy tablets
+          - \`universal\` — All 4 architectures in a single APK
+
+          Commit: \`${COMMIT_SHA}\`
+          Signing: ${SIGNING_NOTE}
+          EOF
+
+            publish_one_release \
+              "$RELEASE_TAG" \
+              "MXDosBox-X v${VERSION_NAME} (Release)" \
+              release-notes.md \
+              "$RELEASE_PRERELEASE" \
+              "${RELEASE_ASSETS[@]}"
+          fi

@@ -16,10 +16,19 @@ case "$ABI" in
     ;;
   armeabi-v7a)
     TRIPLE="armv7a-linux-androideabi"
-    HOST_TRIPLE="arm-linux-androideabi"
+    # DOSBox-X configure.ac maps bare arm* to ARMV8LE (64-bit); armv7a* maps to ARMV7LE.
+    HOST_TRIPLE="armv7a-linux-androideabi"
+    ;;
+  x86_64)
+    TRIPLE="x86_64-linux-android"
+    HOST_TRIPLE="x86_64-linux-android"
+    ;;
+  x86)
+    TRIPLE="i686-linux-android"
+    HOST_TRIPLE="i686-linux-android"
     ;;
   *)
-    echo "ERROR: Unsupported ABI '$ABI'. Supported: arm64-v8a, armeabi-v7a" >&2
+    echo "ERROR: Unsupported ABI '$ABI'. Supported: arm64-v8a, armeabi-v7a, x86_64, x86" >&2
     exit 1
     ;;
 esac

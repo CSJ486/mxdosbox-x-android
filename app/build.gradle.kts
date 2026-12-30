@@ -18,11 +18,8 @@ android {
     versionCode = 1
     versionName = "0.1.0-alpha"
 
-    ndk {
-      // Only advertise ABIs genuinely built by scripts/build_dosboxx_android.sh.
-      // Currently declared for real cross-compilation via NDK; see docs/BUILD_ANDROID.md.
-      abiFilters += listOf("arm64-v8a", "armeabi-v7a")
-    }
+    // ABI splits (arm64-v8a, armeabi-v7a, x86_64, x86, and universal) are configured in splits.abi below.
+    // Do not declare ndk.abiFilters alongside splits.abi or AGP will fail configuration.
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -73,6 +70,14 @@ android {
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
+  }
+  splits {
+    abi {
+      isEnable = true
+      reset()
+      include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+      isUniversalApk = true
+    }
   }
   sourceSets {
     getByName("main") {
