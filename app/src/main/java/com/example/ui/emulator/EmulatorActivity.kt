@@ -39,7 +39,8 @@ import kotlinx.coroutines.launch
  * displays an honest diagnostic panel with the exact UnsatisfiedLinkError and prepared dosbox-x.conf.
  * NEVER displays a fake DOS shell or simulates emulator execution.
  */
-class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListener {
+class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListener,
+    VirtualJoystickOverlayView.Listener {
 
     private lateinit var binding: ActivityEmulatorBinding
     private val app by lazy { application as MXDosBoxApplication }
@@ -55,6 +56,9 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
     private var lastTouchX = 0f
     private var lastTouchY = 0f
     private var keyboardVisible = true
+    private var gamepadOverlayVisible = true
+    private var overlayEditMode = false
+    private var overlayLayout = OverlayLayoutConfig.presetLayout(OverlayPreset.ARCADE_PLATFORMER)
 
     private lateinit var audioManager: AudioManager
     private var focusRequest: AudioFocusRequest? = null
@@ -99,12 +103,26 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
 
         mouseMode = prefs.mouseMode
         keyboardVisible = prefs.keyboardAutoShow
+        gamepadOverlayVisible = prefs.gamepadOverlayEnabled
         binding.virtualKeyboardView.keyListener = this
+        binding.virtualKeyboardView.onMouseClickListener = { button, isDown ->
+            sendMouseClick(button, isDown)
+        }
+        binding.virtualKeyboardView.onCustomizeLayoutRequested = {
+            openControlsCustomizerMenu()
+        }
         binding.virtualKeyboardView.stickyModifiers = prefs.modifierBehavior == "sticky"
         binding.virtualKeyboardView.repeatEnabled = prefs.keyboardRepeatEnabled
+        binding.virtualKeyboardView.hapticEnabled = prefs.hapticFeedbackEnabled
+        binding.virtualKeyboardView.hapticStrength = prefs.hapticFeedbackStrength
         binding.virtualKeyboardView.layoutStyle = prefs.keyboardStyle
         binding.virtualKeyboardView.setOpacityPercent(prefs.keyboardOpacity)
         applyKeyboardHeight(prefs.keyboardHeightPercent)
+
+        binding.virtualJoystickOverlay.listener = this
+        binding.virtualJoystickOverlay.hapticEnabled = prefs.hapticFeedbackEnabled
+        binding.virtualJoystickOverlay.hapticStrength = prefs.hapticFeedbackStrength
+        applyOverlayState()
 
         binding.emuToolbar.visibility = if (prefs.showToolbarInEmulator) View.VISIBLE else View.GONE
         binding.btnExitFullscreen.visibility = if (prefs.showToolbarInEmulator) View.GONE else View.VISIBLE
@@ -116,10 +134,10 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (isFullscreen) {
-                    setImmersiveFullscreen(false)
-                } else {
-                    finish()
+                when {
+                    overlayEditMode -> setOverlayEditMode(false)
+                    isFullscreen -> setImmersiveFullscreen(false)
+                    else -> finish()
                 }
             }
         })
@@ -143,6 +161,39 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
 
     private fun wireToolbarButtons() {
         binding.btnEmuBack.setOnClickListener { finish() }
+        binding.btnEmuGamepad.setOnClickListener {
+            gamepadOverlayVisible = !gamepadOverlayVisible
+            prefs.gamepadOverlayEnabled = gamepadOverlayVisible
+            if (!gamepadOverlayVisible && overlayEditMode) {
+                setOverlayEditMode(false)
+            } else {
+                applyOverlayState()
+            }
+            Toast.makeText(
+                this,
+                if (gamepadOverlayVisible) R.string.msg_overlay_shown else R.string.msg_overlay_hidden,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        binding.btnEmuGamepad.setOnLongClickListener {
+            openControlsCustomizerMenu()
+            true
+        }
+        binding.btnEmuCustomize.setOnClickListener {
+            openControlsCustomizerMenu()
+        }
+        binding.btnLayoutAddButton.setOnClickListener { addCustomOverlayButton() }
+        binding.btnLayoutPreset.setOnClickListener {
+            OverlayEditorDialogs.showPresetPicker(this, overlayLayout.preset) { newLayout ->
+                updateAndPersistLayout(newLayout.copy(opacityPercent = overlayLayout.opacityPercent))
+            }
+        }
+        binding.btnLayoutDone.setOnClickListener {
+            setOverlayEditMode(false)
+            persistOverlayLayout()
+            Toast.makeText(this, R.string.msg_layout_saved, Toast.LENGTH_SHORT).show()
+        }
+
         binding.btnEmuKeyboard.setOnClickListener {
             keyboardVisible = !keyboardVisible
             binding.virtualKeyboardView.visibility = if (keyboardVisible) View.VISIBLE else View.GONE
@@ -258,6 +309,13 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
             binding.virtualKeyboardView.setOpacityPercent(loaded.keyboardOpacity)
             applyKeyboardHeight(loaded.keyboardHeightPercent)
 
+            overlayLayout = OverlayLayoutConfig.fromJson(loaded.controllerMapJson).let { cfg ->
+                if (loaded.controllerMapJson.isBlank() || loaded.controllerMapJson == "{}") {
+                    cfg.copy(opacityPercent = prefs.gamepadOverlayOpacity)
+                } else cfg
+            }
+            applyOverlayState()
+
             val rawConf = repo.loadRawConfig(loaded)
             val confFile = repo.configFileFor(loaded.configFileName.ifBlank { "profile_${loaded.id}.conf" })
             binding.tvEmuConfPreview.text = rawConf.take(2200)
@@ -318,6 +376,152 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
             }
             val dest = if (sent) "sent to SDL2" else "queued locally (no native core)"
             updateInputEcho("Key: $mods$label ($dest)")
+        }
+    }
+
+    override fun onOverlayKeyEvent(
+        label: String,
+        androidKeyCode: Int,
+        unicodeChar: Int,
+        isDown: Boolean,
+        shift: Boolean,
+        ctrl: Boolean,
+        alt: Boolean
+    ) {
+        onDosKeyEvent(label, androidKeyCode, unicodeChar, isDown, shift, ctrl, alt)
+    }
+
+    override fun onOverlayMouseButton(button: Int, isDown: Boolean) {
+        sendMouseClick(button, isDown)
+    }
+
+    override fun onLayoutChanged(layout: OverlayLayoutConfig) {
+        updateAndPersistLayout(layout)
+    }
+
+    override fun onEditElementTapped(isJoystick: Boolean, buttonId: String?) {
+        if (isJoystick) {
+            OverlayEditorDialogs.showJoystickEditor(this, overlayLayout.joystick) { updatedJoy ->
+                updateAndPersistLayout(
+                    overlayLayout.copy(preset = OverlayPreset.CUSTOM, joystick = updatedJoy)
+                )
+            }
+        } else if (buttonId != null) {
+            val existing = overlayLayout.buttons.firstOrNull { it.id == buttonId } ?: return
+            OverlayEditorDialogs.showButtonEditor(
+                activity = this,
+                existing = existing,
+                onSave = { edited ->
+                    val updatedList = overlayLayout.buttons.map { if (it.id == edited.id) edited else it }
+                    updateAndPersistLayout(
+                        overlayLayout.copy(preset = OverlayPreset.CUSTOM, buttons = updatedList)
+                    )
+                },
+                onDelete = {
+                    val remaining = overlayLayout.buttons.filterNot { it.id == existing.id }
+                    updateAndPersistLayout(
+                        overlayLayout.copy(preset = OverlayPreset.CUSTOM, buttons = remaining)
+                    )
+                }
+            )
+        }
+    }
+
+    private fun openControlsCustomizerMenu() {
+        OverlayEditorDialogs.showControlsMenuDialog(
+            activity = this,
+            overlayVisible = gamepadOverlayVisible,
+            editMode = overlayEditMode,
+            hapticEnabled = prefs.hapticFeedbackEnabled,
+            currentLayout = overlayLayout,
+            onToggleOverlay = {
+                gamepadOverlayVisible = !gamepadOverlayVisible
+                prefs.gamepadOverlayEnabled = gamepadOverlayVisible
+                if (!gamepadOverlayVisible) setOverlayEditMode(false) else applyOverlayState()
+            },
+            onToggleEditMode = {
+                if (!gamepadOverlayVisible) {
+                    gamepadOverlayVisible = true
+                    prefs.gamepadOverlayEnabled = true
+                }
+                setOverlayEditMode(!overlayEditMode)
+            },
+            onOpenPresetPicker = {
+                OverlayEditorDialogs.showPresetPicker(this, overlayLayout.preset) { presetCfg ->
+                    updateAndPersistLayout(presetCfg.copy(opacityPercent = overlayLayout.opacityPercent))
+                }
+            },
+            onOpenJoystickEditor = {
+                OverlayEditorDialogs.showJoystickEditor(this, overlayLayout.joystick) { updatedJoy ->
+                    updateAndPersistLayout(
+                        overlayLayout.copy(preset = OverlayPreset.CUSTOM, joystick = updatedJoy)
+                    )
+                }
+            },
+            onAddButton = { addCustomOverlayButton() },
+            onToggleHaptics = {
+                val next = !prefs.hapticFeedbackEnabled
+                prefs.hapticFeedbackEnabled = next
+                binding.virtualJoystickOverlay.hapticEnabled = next
+                binding.virtualKeyboardView.hapticEnabled = next
+                Toast.makeText(
+                    this,
+                    if (next) "Haptic feedback enabled" else "Haptic feedback disabled",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onEditOpacity = {
+                OverlayEditorDialogs.showOpacityDialog(this, overlayLayout.opacityPercent) { pct ->
+                    prefs.gamepadOverlayOpacity = pct
+                    updateAndPersistLayout(overlayLayout.copy(opacityPercent = pct))
+                }
+            }
+        )
+    }
+
+    private fun addCustomOverlayButton() {
+        OverlayEditorDialogs.showButtonEditor(this, existing = null, onSave = { newBtn ->
+            if (!gamepadOverlayVisible) {
+                gamepadOverlayVisible = true
+                prefs.gamepadOverlayEnabled = true
+            }
+            updateAndPersistLayout(
+                overlayLayout.copy(
+                    preset = OverlayPreset.CUSTOM,
+                    buttons = overlayLayout.buttons + newBtn
+                )
+            )
+        })
+    }
+
+    private fun setOverlayEditMode(enabled: Boolean) {
+        overlayEditMode = enabled
+        binding.virtualJoystickOverlay.editMode = enabled
+        binding.editLayoutBar.visibility = if (enabled) View.VISIBLE else View.GONE
+        applyOverlayState()
+    }
+
+    private fun applyOverlayState() {
+        binding.virtualJoystickOverlay.visibility = if (gamepadOverlayVisible) View.VISIBLE else View.GONE
+        binding.virtualJoystickOverlay.layoutConfig = overlayLayout
+        binding.virtualKeyboardView.customKeys = overlayLayout.buttons
+        val tintRes = if (gamepadOverlayVisible) R.color.dos_amber else R.color.dos_text_primary_dark
+        binding.btnEmuGamepad.setColorFilter(ContextCompat.getColor(this, tintRes))
+    }
+
+    private fun updateAndPersistLayout(newLayout: OverlayLayoutConfig) {
+        overlayLayout = newLayout
+        applyOverlayState()
+        persistOverlayLayout()
+    }
+
+    private fun persistOverlayLayout() {
+        val current = profile ?: return
+        val json = overlayLayout.toJson()
+        val updated = current.copy(controllerMapJson = json)
+        profile = updated
+        lifecycleScope.launch {
+            repo.updateProfile(updated)
         }
     }
 

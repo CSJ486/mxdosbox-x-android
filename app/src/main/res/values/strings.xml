@@ -245,4 +245,30 @@
     <string name="msg_mgc_export_ok">Exported %1$s (%2$s)</string>
     <string name="msg_mgc_import_ok">Imported \"%1$s\" in STOPPED state</string>
     <string name="msg_mgc_history_cleared">MGC history cleared</string>
+
+    <!-- Virtual Gamepad Overlay & Haptics -->
+    <string name="action_toggle_gamepad">Joystick &amp; Pad Overlay</string>
+    <string name="action_customize_controls">Customize Controls &amp; Layout</string>
+    <string name="action_edit_layout">Edit Button Layout</string>
+    <string name="action_done_editing">Done</string>
+    <string name="action_add_button">+ Button</string>
+    <string name="action_reset_preset">Load Preset</string>
+    <string name="action_save_layout">Save Layout</string>
+    <string name="msg_layout_saved">Control layout saved to profile</string>
+    <string name="msg_overlay_shown">Virtual joystick &amp; buttons shown</string>
+    <string name="msg_overlay_hidden">Virtual joystick &amp; buttons hidden</string>
+
+    <!-- SAF Folder Mounting & Sync -->
+    <string name="action_sync_from_saf">Refresh</string>
+    <string name="action_push_to_saf">Sync to SAF</string>
+    <string name="action_relink_saf">Relink Folder</string>
+    <string name="action_choose_default_folder">Choose Default DOS Folder</string>
+    <string name="action_clear_default_folder">Clear</string>
+    <string name="saf_default_folder_none">Default DOS Folder (SAF): Not set</string>
+    <string name="saf_default_folder_set">Default DOS Folder (SAF): %1$s</string>
+    <string name="saf_staging_progress">Mounting SAF folder to DOS drive %1$s:…</string>
+    <string name="msg_saf_refreshed">Refreshed drive %1$s: (%2$d files)</string>
+    <string name="msg_saf_pushed">Synced %1$d file(s) back to SAF folder</string>
+    <string name="msg_saf_relinked">Drive %1$s: relinked &amp; mounted</string>
+    <string name="msg_saf_readonly_note">Read-only SAF permission (changes stay in app storage unless relinked with write access).</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.example.ui.settings
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
@@ -8,6 +9,7 @@ import android.widget.ArrayAdapter
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -29,6 +31,22 @@ class SettingsActivity : AppCompatActivity() {
     private val app by lazy { application as MXDosBoxApplication }
     private val prefs by lazy { app.container.preferences }
     private val storage by lazy { app.container.storageManager }
+
+    private val pickDefaultFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            storage.takePersistablePermission(uri, writeAccess = true)
+            prefs.defaultDosFolderUri = uri.toString()
+            updateDefaultFolderLabel()
+            updateStorageInfo()
+            Toast.makeText(
+                this,
+                "Default SAF folder set: ${storage.getTreeDisplayName(uri)}",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,6 +102,24 @@ class SettingsActivity : AppCompatActivity() {
         binding.swSetVkbdRepeat.isChecked = prefs.keyboardRepeatEnabled
         binding.swSetVkbdRepeat.setOnCheckedChangeListener { _, c -> prefs.keyboardRepeatEnabled = c }
 
+        binding.swSetGamepadOverlay.isChecked = prefs.gamepadOverlayEnabled
+        binding.swSetGamepadOverlay.setOnCheckedChangeListener { _, c -> prefs.gamepadOverlayEnabled = c }
+        binding.sbSetGamepadOpacity.progress = prefs.gamepadOverlayOpacity
+        binding.tvSetGamepadOpacity.text = "Overlay Opacity: ${prefs.gamepadOverlayOpacity}%"
+        binding.sbSetGamepadOpacity.setOnSeekBarChangeListener(simpleSeek { p ->
+            val v = p.coerceAtLeast(25)
+            prefs.gamepadOverlayOpacity = v
+            binding.tvSetGamepadOpacity.text = "Overlay Opacity: $v%"
+        })
+        binding.swSetHapticEnabled.isChecked = prefs.hapticFeedbackEnabled
+        binding.swSetHapticEnabled.setOnCheckedChangeListener { _, c -> prefs.hapticFeedbackEnabled = c }
+        setupSpinner(
+            binding.spSetHapticStrength,
+            R.array.haptic_strength_entries,
+            R.array.haptic_strength_values,
+            prefs.hapticFeedbackStrength
+        ) { prefs.hapticFeedbackStrength = it }
+
         setupSpinner(binding.spSetMouseMode, R.array.mouse_mode_entries, R.array.mouse_mode_values, prefs.mouseMode) {
             prefs.mouseMode = it
         }
@@ -127,6 +163,17 @@ class SettingsActivity : AppCompatActivity() {
 
         setupSpinner(binding.spSetCycles, R.array.dosbox_cycle_presets, R.array.dosbox_cycle_presets, prefs.defaultCyclesPreset) {
             prefs.defaultCyclesPreset = it
+        }
+
+        updateDefaultFolderLabel()
+        binding.btnSetDefaultFolder.setOnClickListener {
+            val initial = prefs.defaultDosFolderUri.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+            pickDefaultFolderLauncher.launch(initial)
+        }
+        binding.btnSetClearDefaultFolder.setOnClickListener {
+            prefs.defaultDosFolderUri = ""
+            updateDefaultFolderLabel()
+            Toast.makeText(this, "Default DOS folder cleared", Toast.LENGTH_SHORT).show()
         }
 
         updateStorageInfo()
@@ -193,6 +240,19 @@ class SettingsActivity : AppCompatActivity() {
                 .setMessage(msg)
                 .setPositiveButton(R.string.action_ok, null)
                 .show()
+        }
+    }
+
+    private fun updateDefaultFolderLabel() {
+        val raw = prefs.defaultDosFolderUri
+        if (raw.isBlank()) {
+            binding.tvSetDefaultDosFolder.setText(R.string.saf_default_folder_none)
+        } else {
+            val uri = runCatching { Uri.parse(raw) }.getOrNull()
+            val name = if (uri != null) storage.getTreeDisplayName(uri) else raw
+            val ok = storage.hasPersistedPermission(raw)
+            val suffix = if (ok) "" else " (permission revoked)"
+            binding.tvSetDefaultDosFolder.text = getString(R.string.saf_default_folder_set, "$name$suffix")
         }
     }
 

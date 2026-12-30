@@ -38,9 +38,10 @@ for apk in "${APKS[@]}"; do
     echo "WARNING: aapt/aapt2 not found; skipping manifest badging dump." >&2
   fi
 
+  APK_LISTING="$(unzip -l "$apk")"
   for abi in $DECLARED_ABIS; do
     for lib in libSDL2.so libdosbox-x.so libmxdosbox_jni.so; do
-      if ! unzip -l "$apk" | grep -q "lib/$abi/$lib"; then
+      if ! grep -Fq "lib/$abi/$lib" <<<"$APK_LISTING"; then
         echo "ERROR: APK missing declared native library lib/$abi/$lib" >&2
         exit 1
       fi

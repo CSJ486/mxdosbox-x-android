@@ -97,12 +97,18 @@ jobs:
       - name: Validate Debug APK artifacts
         run: bash scripts/validate_artifacts.sh
 
-      - name: Build Release APK (unsigned if no signing secrets configured)
+      - name: Build Release APK (when signing secrets are configured)
         env:
           KEYSTORE_PATH: ${{ secrets.ANDROID_KEYSTORE_PATH }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash scripts/build_android_apk.sh assembleRelease
+        run: |
+          RESOLVED_KS="${KEYSTORE_PATH:-$PWD/my-upload-key.jks}"
+          if [[ -f "$RESOLVED_KS" && -n "$STORE_PASSWORD" && -n "$KEY_PASSWORD" ]]; then
+            bash scripts/build_android_apk.sh assembleRelease
+          else
+            echo "Release signing keystore or secrets not configured; skipping :app:assembleRelease (Debug APK built and validated)."
+          fi
 
       - name: Package release archive
         run: bash scripts/package_release.sh

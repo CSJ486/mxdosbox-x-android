@@ -30,7 +30,7 @@ class VirtualKeyboardView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
-    enum class LayoutMode { QWERTY, FN_NAV, NUMPAD }
+    enum class LayoutMode { QWERTY, FN_NAV, NUMPAD, CUSTOM }
 
     interface OnDosKeyListener {
         fun onDosKeyEvent(
@@ -45,8 +45,17 @@ class VirtualKeyboardView @JvmOverloads constructor(
     }
 
     var keyListener: OnDosKeyListener? = null
+    var onMouseClickListener: ((button: Int, isDown: Boolean) -> Unit)? = null
+    var onCustomizeLayoutRequested: (() -> Unit)? = null
     var stickyModifiers: Boolean = false
     var repeatEnabled: Boolean = true
+    var hapticEnabled: Boolean = true
+    var hapticStrength: String = "medium"
+    var customKeys: List<OverlayButtonConfig> = emptyList()
+        set(value) {
+            field = value
+            if (currentMode == LayoutMode.CUSTOM) rebuildKeys()
+        }
     var layoutStyle: String = "full" // full, compact, split
         set(value) {
             field = value
@@ -108,18 +117,22 @@ class VirtualKeyboardView @JvmOverloads constructor(
         topRow.addView(makeModeButton("NUM", currentMode == LayoutMode.NUMPAD) {
             currentMode = LayoutMode.NUMPAD; rebuildKeys()
         })
-        topRow.addView(makeActionKey("ESC", KeyEvent.KEYCODE_ESCAPE, 0, special = true, weight = 1f))
-        topRow.addView(makeActionKey("TAB", KeyEvent.KEYCODE_TAB, '\t'.code, special = true, weight = 1f))
-        topRow.addView(makeActionKey("←", KeyEvent.KEYCODE_DPAD_LEFT, 0, special = true, weight = 0.9f))
-        topRow.addView(makeActionKey("↑", KeyEvent.KEYCODE_DPAD_UP, 0, special = true, weight = 0.9f))
-        topRow.addView(makeActionKey("↓", KeyEvent.KEYCODE_DPAD_DOWN, 0, special = true, weight = 0.9f))
-        topRow.addView(makeActionKey("→", KeyEvent.KEYCODE_DPAD_RIGHT, 0, special = true, weight = 0.9f))
+        topRow.addView(makeModeButton("KEYS", currentMode == LayoutMode.CUSTOM) {
+            currentMode = LayoutMode.CUSTOM; rebuildKeys()
+        })
+        topRow.addView(makeActionKey("ESC", KeyEvent.KEYCODE_ESCAPE, 0, special = true, weight = 0.9f))
+        topRow.addView(makeActionKey("TAB", KeyEvent.KEYCODE_TAB, '\t'.code, special = true, weight = 0.9f))
+        topRow.addView(makeActionKey("←", KeyEvent.KEYCODE_DPAD_LEFT, 0, special = true, weight = 0.85f))
+        topRow.addView(makeActionKey("↑", KeyEvent.KEYCODE_DPAD_UP, 0, special = true, weight = 0.85f))
+        topRow.addView(makeActionKey("↓", KeyEvent.KEYCODE_DPAD_DOWN, 0, special = true, weight = 0.85f))
+        topRow.addView(makeActionKey("→", KeyEvent.KEYCODE_DPAD_RIGHT, 0, special = true, weight = 0.85f))
         addView(topRow)
 
         when (currentMode) {
             LayoutMode.QWERTY -> buildQwertyRows()
             LayoutMode.FN_NAV -> buildFnNavRows()
             LayoutMode.NUMPAD -> buildNumpadRows()
+            LayoutMode.CUSTOM -> buildCustomRows()
         }
 
         // Bottom modifier/space bar row
@@ -214,6 +227,66 @@ class VirtualKeyboardView @JvmOverloads constructor(
         }
     }
 
+    private fun buildCustomRows() {
+        val items = customKeys.ifEmpty {
+            OverlayLayoutConfig.presetLayout(OverlayPreset.ARCADE_PLATFORMER).buttons
+        }
+        val chunked = items.chunked(4)
+        for (group in chunked.take(3)) {
+            val row = makeRow()
+            for (cfg in group) {
+                if (cfg.mouseButton > 0) {
+                    row.addView(makeMouseActionKey(cfg.label, cfg.mouseButton))
+                } else {
+                    row.addView(makeActionKey(cfg.label, cfg.keyCode, cfg.unicodeChar, special = true))
+                }
+            }
+            addView(row)
+        }
+        val actionRow = makeRow()
+        actionRow.addView(makeModeButton("Edit Keys & Pad…", active = true) {
+            onCustomizeLayoutRequested?.invoke()
+        })
+        addView(actionRow)
+    }
+
+    private fun makeMouseActionKey(label: String, mouseButton: Int): Button {
+        return Button(context).apply {
+            text = label
+            isAllCaps = false
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(0, 0, 0, 0)
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = 0
+            minimumHeight = 0
+            background = makeKeyDrawable(active = false, special = true)
+            setTextColor(ContextCompat.getColor(context, R.color.mx_primary))
+            gravity = Gravity.CENTER
+            layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
+                setMargins(dp(1), 0, dp(1), 0)
+            }
+            setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.background = makeKeyDrawable(active = true, special = true)
+                        (v as Button).setTextColor(Color.BLACK)
+                        OverlayHapticFeedback.perform(v, hapticEnabled, hapticStrength)
+                        onMouseClickListener?.invoke(mouseButton, true)
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.background = makeKeyDrawable(active = false, special = true)
+                        (v as Button).setTextColor(ContextCompat.getColor(context, R.color.mx_primary))
+                        onMouseClickListener?.invoke(mouseButton, false)
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+    }
+
     private fun makeRow(weight: Float = 1f): LinearLayout {
         return LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -249,7 +322,10 @@ class VirtualKeyboardView @JvmOverloads constructor(
             layoutParams = LayoutParams(0, LayoutParams.MATCH_PARENT, 1f).apply {
                 setMargins(dp(1), 0, dp(1), 0)
             }
-            setOnClickListener { onClick() }
+            setOnClickListener {
+                OverlayHapticFeedback.perform(this, hapticEnabled, hapticStrength)
+                onClick()
+            }
         }
     }
 
@@ -267,6 +343,7 @@ class VirtualKeyboardView @JvmOverloads constructor(
                 setMargins(dp(1), 0, dp(1), 0)
             }
             setOnClickListener {
+                OverlayHapticFeedback.perform(this, hapticEnabled, hapticStrength)
                 when (id) {
                     "shift" -> shiftActive = !shiftActive
                     "ctrl" -> ctrlActive = !ctrlActive
@@ -324,6 +401,7 @@ class VirtualKeyboardView @JvmOverloads constructor(
                     MotionEvent.ACTION_DOWN -> {
                         v.background = makeKeyDrawable(active = true, special = special)
                         (v as Button).setTextColor(Color.BLACK)
+                        OverlayHapticFeedback.perform(v, hapticEnabled, hapticStrength)
                         dispatchDosKey(label, keyCode, unicodeBase, true)
                         if (repeatEnabled) {
                             stopRepeat()

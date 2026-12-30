@@ -67,6 +67,23 @@ class AppPreferences(context: Context) {
         get() = prefs.getString(KEY_MODIFIER_BEHAVIOR, "latch") ?: "latch"
         set(value) = prefs.edit().putString(KEY_MODIFIER_BEHAVIOR, value).apply()
 
+    // Virtual Gamepad Overlay & Haptics
+    var gamepadOverlayEnabled: Boolean
+        get() = prefs.getBoolean(KEY_GAMEPAD_OVERLAY_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_GAMEPAD_OVERLAY_ENABLED, value).apply()
+
+    var gamepadOverlayOpacity: Int
+        get() = prefs.getInt(KEY_GAMEPAD_OVERLAY_OPACITY, 80).coerceIn(25, 100)
+        set(value) = prefs.edit().putInt(KEY_GAMEPAD_OVERLAY_OPACITY, value.coerceIn(25, 100)).apply()
+
+    var hapticFeedbackEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HAPTIC_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_HAPTIC_ENABLED, value).apply()
+
+    var hapticFeedbackStrength: String
+        get() = prefs.getString(KEY_HAPTIC_STRENGTH, "medium") ?: "medium"
+        set(value) = prefs.edit().putString(KEY_HAPTIC_STRENGTH, value).apply()
+
     // Touch and Mouse
     var mouseMode: String
         get() = prefs.getString(KEY_MOUSE_MODE, "absolute") ?: "absolute"
@@ -174,6 +191,10 @@ class AppPreferences(context: Context) {
         const val KEY_VKBD_AUTO_SHOW = "vkbd_auto_show"
         const val KEY_VKBD_REPEAT = "vkbd_repeat"
         const val KEY_MODIFIER_BEHAVIOR = "modifier_behavior"
+        const val KEY_GAMEPAD_OVERLAY_ENABLED = "gamepad_overlay_enabled"
+        const val KEY_GAMEPAD_OVERLAY_OPACITY = "gamepad_overlay_opacity"
+        const val KEY_HAPTIC_ENABLED = "haptic_feedback_enabled"
+        const val KEY_HAPTIC_STRENGTH = "haptic_feedback_strength"
         const val KEY_MOUSE_MODE = "mouse_mode"
         const val KEY_MOUSE_SENSITIVITY = "mouse_sensitivity"
         const val KEY_DOUBLE_TAP_CLICK = "double_tap_click"

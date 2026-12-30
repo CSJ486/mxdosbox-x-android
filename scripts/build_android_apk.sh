@@ -26,6 +26,11 @@ for abi in $ABIS; do
   done
 done
 
+if [[ ! -f "$ROOT_DIR/debug.keystore" && -f "$ROOT_DIR/debug.keystore.base64" ]]; then
+  echo "==> Restoring debug.keystore from debug.keystore.base64"
+  base64 -d "$ROOT_DIR/debug.keystore.base64" > "$ROOT_DIR/debug.keystore"
+fi
+
 echo "==> Running Gradle task :app:$TASK"
 "$ROOT_DIR/gradlew" ":app:$TASK" --stacktrace 2>&1 | tee "$LOG_DIR/gradle-${TASK}.log"
 echo "==> Build finished: :app:$TASK"

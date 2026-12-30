@@ -2,6 +2,7 @@
 
 #include <android/log.h>
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>

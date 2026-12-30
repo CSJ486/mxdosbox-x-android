@@ -160,6 +160,12 @@
         </LinearLayout>
     </ScrollView>
 
+    <!-- Overlay Virtual Joystick & Customizable Action Buttons -->
+    <com.example.ui.emulator.VirtualJoystickOverlayView
+        android:id="@+id/virtual_joystick_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <!-- Toggleable Emulator Top Toolbar -->
     <LinearLayout
         android:id="@+id/emu_toolbar"
@@ -186,6 +192,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:minWidth="80dp"
             android:orientation="vertical">
 
             <TextView
@@ -209,50 +216,125 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/btn_emu_keyboard"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_toggle_keyboard"
-            android:src="@drawable/ic_keyboard"
-            app:tint="@color/dos_amber" />
+        <HorizontalScrollView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
 
-        <ImageButton
-            android:id="@+id/btn_emu_mouse"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_toggle_mouse"
-            android:src="@drawable/ic_mouse"
-            app:tint="@color/dos_text_primary_dark" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-        <ImageButton
-            android:id="@+id/btn_emu_drives"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_drives"
-            android:src="@drawable/ic_folder"
-            app:tint="@color/dos_text_primary_dark" />
+                <ImageButton
+                    android:id="@+id/btn_emu_gamepad"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_toggle_gamepad"
+                    android:src="@drawable/ic_gamepad"
+                    app:tint="@color/dos_amber" />
 
-        <ImageButton
-            android:id="@+id/btn_emu_screenshot"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_screenshot"
-            android:src="@drawable/ic_camera"
-            app:tint="@color/dos_text_primary_dark" />
+                <ImageButton
+                    android:id="@+id/btn_emu_customize"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_customize_controls"
+                    android:src="@drawable/ic_tune"
+                    app:tint="@color/dos_text_primary_dark" />
 
-        <ImageButton
-            android:id="@+id/btn_emu_fullscreen"
-            android:layout_width="48dp"
+                <ImageButton
+                    android:id="@+id/btn_emu_keyboard"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_toggle_keyboard"
+                    android:src="@drawable/ic_keyboard"
+                    app:tint="@color/dos_amber" />
+
+                <ImageButton
+                    android:id="@+id/btn_emu_mouse"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_toggle_mouse"
+                    android:src="@drawable/ic_mouse"
+                    app:tint="@color/dos_text_primary_dark" />
+
+                <ImageButton
+                    android:id="@+id/btn_emu_drives"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_drives"
+                    android:src="@drawable/ic_folder"
+                    app:tint="@color/dos_text_primary_dark" />
+
+                <ImageButton
+                    android:id="@+id/btn_emu_screenshot"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_screenshot"
+                    android:src="@drawable/ic_camera"
+                    app:tint="@color/dos_text_primary_dark" />
+
+                <ImageButton
+                    android:id="@+id/btn_emu_fullscreen"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/action_toggle_fullscreen"
+                    android:src="@drawable/ic_fullscreen"
+                    app:tint="@color/dos_text_primary_dark" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- In-place Overlay Layout Editor Action Bar -->
+    <LinearLayout
+        android:id="@+id/edit_layout_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginTop="56dp"
+        android:background="#E60F172A"
+        android:elevation="7dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_layout_add_button"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="0dp"
             android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/action_toggle_fullscreen"
-            android:src="@drawable/ic_fullscreen"
-            app:tint="@color/dos_text_primary_dark" />
+            android:layout_weight="1"
+            android:text="@string/action_add_button"
+            android:textColor="@color/dos_amber"
+            android:textSize="11sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_layout_preset"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="@string/action_reset_preset"
+            android:textColor="@color/dos_cyan"
+            android:textSize="11sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_layout_done"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="@color/dos_green"
+            android:text="@string/action_done_editing"
+            android:textColor="@color/dos_bg_dark"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <!-- Accessible exit control when immersive fullscreen hides toolbar -->

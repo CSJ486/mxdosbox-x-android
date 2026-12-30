@@ -50,6 +50,15 @@
             <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_vkbd_autoshow" android:layout_width="match_parent" android:layout_height="48dp" android:text="Auto-show virtual keyboard on launch" />
             <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_vkbd_repeat" android:layout_width="match_parent" android:layout_height="48dp" android:text="Enable key press-and-hold repeat" />
 
+            <!-- 3b. Virtual Gamepad Overlay & Haptics -->
+            <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Virtual Gamepad &amp; Haptics" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_gamepad_overlay" android:layout_width="match_parent" android:layout_height="48dp" android:text="Show virtual joystick &amp; button overlay" />
+            <TextView android:id="@+id/tv_set_gamepad_opacity" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Overlay Opacity: 80%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_gamepad_opacity" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:progress="80" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_haptic_enabled" android:layout_width="match_parent" android:layout_height="48dp" android:text="Enable haptic feedback on virtual keys &amp; joystick" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Haptic Feedback Strength" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <Spinner android:id="@+id/sp_set_haptic_strength" android:layout_width="match_parent" android:layout_height="48dp" />
+
             <!-- 4. Touch and Mouse -->
             <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Touch and Mouse" />
             <Spinner android:id="@+id/sp_set_mouse_mode" android:layout_width="match_parent" android:layout_height="48dp" />
@@ -80,6 +89,11 @@
 
             <!-- 8. Storage -->
             <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Storage" />
+            <TextView android:id="@+id/tv_set_default_dos_folder" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/saf_default_folder_none" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="6dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_default_folder" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="@string/action_choose_default_folder" android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_clear_default_folder" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="8dp" android:text="@string/action_clear_default_folder" />
+            </LinearLayout>
             <TextView android:id="@+id/tv_set_storage_info" style="@style/TextAppearance.MXDosBoxX.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/mx_primary" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_set_clear_cache" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="@string/action_clear_cache" />
 

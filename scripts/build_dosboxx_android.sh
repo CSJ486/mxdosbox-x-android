@@ -459,15 +459,17 @@ fi
 cp "$BUILT_SO" "$PREFIX/lib/libdosbox-x.so"
 
 # Verify libdosbox-x.so is a real ELF shared object exporting required JNI entry points.
-"$TOOLCHAIN/bin/llvm-readelf" -h "$PREFIX/lib/libdosbox-x.so" | grep -q "DYN" || {
+READELF_OUT="$("$TOOLCHAIN/bin/llvm-readelf" -h "$PREFIX/lib/libdosbox-x.so")"
+if ! grep -q "DYN" <<<"$READELF_OUT"; then
   echo "ERROR: $PREFIX/lib/libdosbox-x.so is not an ELF shared object (ET_DYN)." >&2
   exit 1
-}
+fi
+NM_SYMS="$("$TOOLCHAIN/bin/llvm-nm" -D --defined-only "$PREFIX/lib/libdosbox-x.so")"
 for sym in dosbox_x_android_main dosbox_x_android_request_shutdown dosbox_x_android_set_paused; do
-  "$TOOLCHAIN/bin/llvm-nm" -D --defined-only "$PREFIX/lib/libdosbox-x.so" | grep -q "$sym" || {
+  if ! grep -Fq "$sym" <<<"$NM_SYMS"; then
     echo "ERROR: Required symbol '$sym' not exported by $PREFIX/lib/libdosbox-x.so" >&2
     exit 1
-  }
+  fi
 done
 
 echo "==> Building JNI bridge (libmxdosbox_jni.so) for $ABI"
@@ -487,10 +489,11 @@ for so in "$PREFIX/lib/libSDL2.so" "$PREFIX/lib/libdosbox-x.so" "$JNI_BUILD/libm
     echo "ERROR: Expected shared object missing: $so" >&2
     exit 1
   fi
-  "$TOOLCHAIN/bin/llvm-readelf" -h "$so" | grep -q "ELF" || {
+  SO_ELF="$("$TOOLCHAIN/bin/llvm-readelf" -h "$so")"
+  if ! grep -q "ELF" <<<"$SO_ELF"; then
     echo "ERROR: Invalid ELF file: $so" >&2
     exit 1
-  }
+  fi
   cp "$so" "$JNI_OUT/"
 done
 
