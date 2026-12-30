@@ -200,6 +200,38 @@ with open(path, "w", encoding="utf-8") as f:
 print(f"Patched configure.ac successfully (rt_guards={rt_count}, directlpt_guards={lpt_count}).")
 PY
 
+echo "==> Patching src/dos/cdrom.cpp for Android (disable legacy Linux /dev/cdrom SDL1 ioctl backend)"
+python3 - "$DOSBOXX_SRC/src/dos/cdrom.cpp" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8", errors="replace") as f:
+    src = f.read()
+
+if "MXDOSBOX_ANDROID_CDROM_PATCH" in src:
+    sys.exit(0)
+
+# DOSBox-X configure sets LINUX=1 for aarch64-linux-android, while SDL2 headers define
+# __ANDROID__ instead of __LINUX__. Consequently, vs/sdl/src/cdrom/linux/SDL_syscdrom.c
+# skips <linux/cdrom.h> and fails on missing struct cdrom_subchnl / CDROM_* ioctls.
+# Guarding the Linux CD-ROM branch routes Android cleanly to SDL_CDROM_DUMMY.
+cdrom_pattern = re.compile(
+    r"(#elif\s+defined\s*\(\s*LINUX\s*\)\s*\n\s*#define\s+SDL_CDROM_LINUX\b)"
+)
+src, cdrom_count = cdrom_pattern.subn(
+    r"/* MXDOSBOX_ANDROID_CDROM_PATCH */\n#elif defined(LINUX) && !defined(__ANDROID__)\n#define SDL_CDROM_LINUX",
+    src,
+    count=1,
+)
+if cdrom_count == 0:
+    raise RuntimeError("Could not locate #elif defined(LINUX) / SDL_CDROM_LINUX in src/dos/cdrom.cpp")
+
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+print(f"Patched src/dos/cdrom.cpp successfully (cdrom_guards={cdrom_count}).")
+PY
+
 echo "==> Applying Android shared-library entry & lifecycle bridge to src/gui/sdlmain.cpp"
 python3 - "$DOSBOXX_SRC/src/gui/sdlmain.cpp" <<'PY'
 import re
@@ -250,7 +282,19 @@ gfx_hook = """
 """
 src = src[:gfx_match.end()] + gfx_hook + src[gfx_match.end():]
 
-# 2. Rename main(int argc, char* argv[]) -> dosbox_x_android_main(int argc, char* argv[])
+# 2. Do not force SDL_VIDEODRIVER=x11 on Android (SDL2 only ships the Android video driver).
+x11_drv_pattern = re.compile(
+    r'(#if\s+defined\s*\(\s*LINUX\s*\)\s*\n[ \t]*putenv\s*\(\s*"SDL_VIDEODRIVER=x11"\s*\)\s*;)'
+)
+src, x11_drv_count = x11_drv_pattern.subn(
+    r'#if defined(LINUX) && !defined(__ANDROID__)\n                putenv("SDL_VIDEODRIVER=x11");',
+    src,
+    count=1,
+)
+if x11_drv_count == 0:
+    raise RuntimeError("Could not locate SDL_VIDEODRIVER=x11 fallback in src/gui/sdlmain.cpp")
+
+# 3. Rename main(int argc, char* argv[]) -> dosbox_x_android_main(int argc, char* argv[])
 main_pattern = re.compile(
     r"^([ \t]*)int[ \t]+main[ \t]*\([ \t]*int[ \t]+argc[ \t]*,[ \t]*char[ \t]*(?:\*[ \t]*argv\[\]|\*\*[ \t]*argv)[ \t]*\)",
     re.MULTILINE
@@ -277,7 +321,7 @@ entry_reset = """
 """
 src = src[:brace_pos + 1] + entry_reset + src[brace_pos + 1:]
 
-# 3. Export JNI lifecycle controls
+# 4. Export JNI lifecycle controls
 exports = """
 #ifdef __ANDROID__
 extern "C" __attribute__((visibility("default"))) void dosbox_x_android_request_shutdown(void) {
@@ -301,7 +345,7 @@ extern "C" __attribute__((visibility("default"))) void dosbox_x_android_set_paus
 src = preamble + src + exports
 with open(path, "w", encoding="utf-8") as f:
     f.write(src)
-print("Patched src/gui/sdlmain.cpp successfully.")
+print(f"Patched src/gui/sdlmain.cpp successfully (x11_drv_guards={x11_drv_count}).")
 PY
 
 DOSBOXX_BUILD="$WORK_ROOT/dosbox-x-build"
