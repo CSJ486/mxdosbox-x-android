@@ -336,7 +336,7 @@ int main(void) {
 EOF
 "$CC" -O2 -fPIC -I"$PREFIX/include" -I"$PREFIX/include/SDL2" -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED \
   "$DOSBOXX_BUILD/link_probe.c" -o "$DOSBOXX_BUILD/link_probe" \
-  -L"$PREFIX/lib" -lpng -lz -lSDL2 -llog -landroid -static-libstdc++
+  -L"$PREFIX/lib" -lpng -lz -lSDL2 -llog -landroid -lm
 rm -f "$DOSBOXX_BUILD/link_probe" "$DOSBOXX_BUILD/link_probe.c"
 
 pushd "$DOSBOXX_BUILD" >/dev/null
@@ -344,6 +344,7 @@ if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOU
      CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      CXXFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      LDFLAGS="-L$PREFIX/lib -llog -landroid -static-libstdc++" \
+     LIBS="-lm" \
      ac_cv_header_linux_kvm_h=no \
      ac_cv_header_iconv_h=no \
      "$DOSBOXX_SRC/configure" \
