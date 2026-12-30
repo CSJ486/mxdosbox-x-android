@@ -79,6 +79,7 @@ cmake -S "$SDL2_SRC" -B "$SDL2_BUILD" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$ABI" \
   -DANDROID_PLATFORM="android-$API_LEVEL" \
+  -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DSDL_SHARED=ON \
@@ -115,6 +116,7 @@ cmake -S "$ZLIB_SRC" -B "$ZLIB_BUILD" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$ABI" \
   -DANDROID_PLATFORM="android-$API_LEVEL" \
+  -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
@@ -135,6 +137,7 @@ cmake -S "$LIBPNG_SRC" -B "$LIBPNG_BUILD" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$ABI" \
   -DANDROID_PLATFORM="android-$API_LEVEL" \
+  -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
@@ -232,6 +235,82 @@ with open(path, "w", encoding="utf-8") as f:
 print(f"Patched src/dos/cdrom.cpp successfully (cdrom_guards={cdrom_count}).")
 PY
 
+echo "==> Patching RetroWave Linux SPI/GPIO and POSIX serial headers for Android NDK"
+python3 - "$DOSBOXX_SRC" <<'PY'
+import pathlib
+import re
+import sys
+
+root = pathlib.Path(sys.argv[1])
+
+def patch_file(rel: str, fn):
+    p = root / rel
+    if not p.exists():
+        raise RuntimeError(f"Expected upstream file missing: {p}")
+    with open(p, "r", encoding="utf-8", errors="replace", newline="") as f:
+        text = f.read()
+    updated = fn(text)
+    if updated != text:
+        with open(p, "w", encoding="utf-8", newline="") as f:
+            f.write(updated)
+        print(f"Patched {rel}")
+
+# 1. Disable Linux spidev / gpiochip backend on Android (Android apps have no GPIO/SPI device access)
+patch_file(
+    "src/hardware/RetroWaveLib/Platform/Linux_SPI.h",
+    lambda t: re.sub(r"^#ifdef __linux\b", "#if defined(__linux) && !defined(__ANDROID__)", t, count=1, flags=re.M),
+)
+patch_file(
+    "src/hardware/RetroWaveLib/Platform/Linux_SPI.c",
+    lambda t: re.sub(r"^#ifdef __linux\b", "#if defined(__linux) && !defined(__ANDROID__)", t, count=1, flags=re.M),
+)
+patch_file(
+    "src/hardware/RetroWaveLib/RetroWave_DOSBoX.cpp",
+    lambda t: t.replace(
+        '} else if (bus == "spi") {\n#if defined (__linux__)',
+        '} else if (bus == "spi") {\n#if defined (__linux__) && !defined(__ANDROID__)',
+    ),
+)
+
+# 2. Ensure <alloca.h> is included in POSIX_SerialPort.h and avoid Linux-specific TCGETS/TCSETS ioctl on Android
+def patch_posix_serial_h(t: str) -> str:
+    if "<alloca.h>" not in t:
+        t = t.replace(
+            "#include <stdlib.h>",
+            "#include <stdlib.h>\n#if defined(__linux__) || defined(__ANDROID__)\n#include <alloca.h>\n#endif",
+            1,
+        )
+    return t
+
+def patch_posix_serial_c(t: str) -> str:
+    t = t.replace("#ifdef __linux__", "#if defined(__linux__) && !defined(__ANDROID__)")
+    t = re.sub(
+        r"([ \t]*)tio\.c_cflag \|= B2000000;",
+        r"\1#ifdef B2000000\n\1tio.c_cflag |= B2000000;\n\1#endif",
+        t,
+    )
+    return t
+
+patch_file("src/hardware/RetroWaveLib/Platform/POSIX_SerialPort.h", patch_posix_serial_h)
+patch_file("src/hardware/RetroWaveLib/Platform/POSIX_SerialPort.c", patch_posix_serial_c)
+
+# 3. Preserve native 64-bit stdio helpers on Android (especially 32-bit armeabi-v7a API 24)
+for rel in (
+    "src/dos/dos_programs.cpp",
+    "src/dos/drive_fat.cpp",
+    "src/ints/bios_disk.cpp",
+    "src/ints/bios_vhd.cpp",
+    "src/ints/qcow2_disk.cpp",
+):
+    patch_file(
+        rel,
+        lambda t: t.replace(
+            "#if defined(__linux__) && !defined(__GLIBC__)",
+            "#if defined(__linux__) && !defined(__GLIBC__) && !defined(__ANDROID__)",
+        ),
+    )
+PY
+
 echo "==> Applying Android shared-library entry & lifecycle bridge to src/gui/sdlmain.cpp"
 python3 - "$DOSBOXX_SRC/src/gui/sdlmain.cpp" <<'PY'
 import re
@@ -244,7 +323,8 @@ with open(path, "r", encoding="utf-8", errors="replace") as f:
 if "MXDOSBOX_ANDROID_ENTRY_SHIM" in src:
     sys.exit(0)
 
-preamble = """#ifndef MXDOSBOX_ANDROID_ENTRY_SHIM
+shim_globals = """
+#ifndef MXDOSBOX_ANDROID_ENTRY_SHIM
 #define MXDOSBOX_ANDROID_ENTRY_SHIM 1
 #ifdef __ANDROID__
 #include <atomic>
@@ -253,8 +333,13 @@ static std::atomic<bool> g_mxdosbox_shutdown_requested{false};
 static std::atomic<bool> g_mxdosbox_pause_requested{false};
 #endif
 #endif
-
 """
+
+# Place shim includes & atomics right after #include "sdlmain.h" (after _GNU_SOURCE and system headers)
+sdlmain_inc = re.search(r'^#include\s+"sdlmain\.h"\s*$', src, re.MULTILINE)
+if not sdlmain_inc:
+    raise RuntimeError('Could not locate #include "sdlmain.h" in src/gui/sdlmain.cpp')
+src = src[:sdlmain_inc.end()] + "\n" + shim_globals + src[sdlmain_inc.end():]
 
 # 1. Inject thread-safe shutdown & pause handling inside GFX_Events()
 gfx_pattern = re.compile(r"(void\s+GFX_Events\s*\(\s*(?:void)?\s*\)\s*\{)")
@@ -335,7 +420,7 @@ extern "C" __attribute__((visibility("default"))) void dosbox_x_android_set_paus
 #endif
 """
 
-src = preamble + src + exports
+src = src + exports
 with open(path, "w", encoding="utf-8") as f:
     f.write(src)
 print(f"Patched src/gui/sdlmain.cpp successfully (x11_drv_guards={x11_drv_count}).")
@@ -380,8 +465,8 @@ pushd "$DOSBOXX_BUILD" >/dev/null
 if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      CXXFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
-     LDFLAGS="-L$PREFIX/lib -llog -landroid -static-libstdc++" \
-     LIBS="-lm" \
+     LDFLAGS="-L$PREFIX/lib -static-libstdc++" \
+     LIBS="-lm -ldl -llog -landroid" \
      ac_cv_header_linux_kvm_h=no \
      ac_cv_header_iconv_h=no \
      "$DOSBOXX_SRC/configure" \
@@ -479,6 +564,7 @@ cmake -S "$ROOT_DIR/app/src/main/native/android-jni" -B "$JNI_BUILD" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI="$ABI" \
   -DANDROID_PLATFORM="android-$API_LEVEL" \
+  -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
   -DPREBUILT_ROOT="$PREFIX" \
   -DSDL2_INCLUDE_DIR="$PREFIX/include/SDL2"

@@ -17,7 +17,11 @@ esac
 
 for abi in $ABIS; do
   echo "==> Building native libraries for $abi"
-  bash "$ROOT_DIR/scripts/build_dosboxx_android.sh" "$abi" 2>&1 | tee "$LOG_DIR/native-${abi}.log"
+  if ! bash "$ROOT_DIR/scripts/build_dosboxx_android.sh" "$abi" 2>&1 | tee "$LOG_DIR/native-${abi}.log"; then
+    echo "=== Native build failed for $abi; last 80 lines of $LOG_DIR/native-${abi}.log ===" >&2
+    tail -n 80 "$LOG_DIR/native-${abi}.log" >&2 || true
+    exit 1
+  fi
   for lib in libSDL2.so libdosbox-x.so libmxdosbox_jni.so; do
     if [[ ! -s "$ROOT_DIR/app/src/main/jniLibs/$abi/$lib" ]]; then
       echo "ERROR: Missing native library $lib for declared ABI $abi." >&2
@@ -32,5 +36,9 @@ if [[ ! -f "$ROOT_DIR/debug.keystore" && -f "$ROOT_DIR/debug.keystore.base64" ]]
 fi
 
 echo "==> Running Gradle task :app:$TASK"
-"$ROOT_DIR/gradlew" ":app:$TASK" --stacktrace 2>&1 | tee "$LOG_DIR/gradle-${TASK}.log"
+if ! "$ROOT_DIR/gradlew" ":app:$TASK" --stacktrace 2>&1 | tee "$LOG_DIR/gradle-${TASK}.log"; then
+  echo "=== Gradle :app:$TASK failed; last 80 lines of $LOG_DIR/gradle-${TASK}.log ===" >&2
+  tail -n 80 "$LOG_DIR/gradle-${TASK}.log" >&2 || true
+  exit 1
+fi
 echo "==> Build finished: :app:$TASK"
