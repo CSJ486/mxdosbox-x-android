@@ -28,7 +28,7 @@ if [[ ! -d "$NDK_HOME" ]]; then
   exit 1
 fi
 
-for tool in git cmake autoconf automake libtool pkg-config make; do
+for tool in git cmake autoconf automake libtoolize pkg-config make; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "ERROR: Required native build tool '$tool' not found." >&2
     exit 1
