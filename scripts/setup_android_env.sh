@@ -22,10 +22,15 @@ if command -v javac >/dev/null 2>&1; then
 fi
 
 SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+if [[ -z "$SDK_ROOT" && -d "/usr/local/lib/android/sdk" ]]; then
+  SDK_ROOT="/usr/local/lib/android/sdk"
+fi
 if [[ -z "$SDK_ROOT" ]]; then
   echo "ERROR: ANDROID_SDK_ROOT (or ANDROID_HOME) must be set." >&2
   exit 1
 fi
+export ANDROID_SDK_ROOT="$SDK_ROOT"
+export ANDROID_HOME="$SDK_ROOT"
 echo "ANDROID_SDK_ROOT=$SDK_ROOT"
 
 SDKMANAGER=""
