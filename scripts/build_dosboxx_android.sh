@@ -2,9 +2,11 @@
 set -euo pipefail
 
 ABI="${1:-arm64-v8a}"
-API_LEVEL="${API_LEVEL:-23}"
+API_LEVEL="${API_LEVEL:-24}"
 DOSBOXX_TAG="${DOSBOXX_TAG:-dosbox-x-v2026.12.01}"
 SDL2_TAG="${SDL2_TAG:-release-2.32.2}"
+ZLIB_TAG="${ZLIB_TAG:-v1.3.1}"
+LIBPNG_TAG="${LIBPNG_TAG:-v1.6.44}"
 PINNED_NDK_VERSION="${PINNED_NDK_VERSION:-25.2.9519653}"
 
 case "$ABI" in
@@ -28,7 +30,7 @@ if [[ ! -d "$NDK_HOME" ]]; then
   exit 1
 fi
 
-for tool in git cmake autoconf automake libtoolize pkg-config make; do
+for tool in git cmake autoconf automake libtoolize pkg-config make python3; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "ERROR: Required native build tool '$tool' not found." >&2
     exit 1
@@ -44,6 +46,7 @@ fi
 
 export CC="$TOOLCHAIN/bin/${TRIPLE}${API_LEVEL}-clang"
 export CXX="$TOOLCHAIN/bin/${TRIPLE}${API_LEVEL}-clang++"
+export OBJCXX="$CXX"
 export AR="$TOOLCHAIN/bin/llvm-ar"
 export RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
 export STRIP="$TOOLCHAIN/bin/llvm-strip"
@@ -58,9 +61,12 @@ WORK_ROOT="$ROOT_DIR/build-native/$ABI"
 PREFIX="$WORK_ROOT"
 JNI_OUT="$ROOT_DIR/app/src/main/jniLibs/$ABI"
 SDL2_SRC="$ROOT_DIR/native/sdl2/src"
+ZLIB_SRC="$ROOT_DIR/native/zlib/src"
+LIBPNG_SRC="$ROOT_DIR/native/libpng/src"
 DOSBOXX_SRC="$ROOT_DIR/native/dosbox-x/src"
 
-mkdir -p "$PREFIX" "$JNI_OUT" "$ROOT_DIR/native/sdl2" "$ROOT_DIR/native/dosbox-x"
+mkdir -p "$PREFIX" "$JNI_OUT" \
+  "$ROOT_DIR/native/sdl2" "$ROOT_DIR/native/zlib" "$ROOT_DIR/native/libpng" "$ROOT_DIR/native/dosbox-x"
 
 echo "==> Building SDL2 ($SDL2_TAG) for $ABI (API $API_LEVEL)"
 if [[ ! -d "$SDL2_SRC/.git" ]]; then
@@ -81,13 +87,189 @@ cmake -S "$SDL2_SRC" -B "$SDL2_BUILD" \
 cmake --build "$SDL2_BUILD" --parallel
 cmake --install "$SDL2_BUILD"
 
+# Remove -lSDL2main / -Dmain=SDL_main from installed sdl2.pc because JNI launches
+# dosbox_x_android_main() directly after SDL_SetMainReady(), and -lSDL2main breaks
+# Autoconf AC_CHECK_LIB link probes with undefined reference to SDL_main.
+if [[ -f "$PREFIX/lib/pkgconfig/sdl2.pc" ]]; then
+  python3 - "$PREFIX/lib/pkgconfig/sdl2.pc" <<'PY'
+import sys
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8") as f:
+    text = f.read()
+for token in ("-lSDL2main", "-Dmain=SDL_main"):
+    text = text.replace(f" {token}", "").replace(token, "")
+with open(path, "w", encoding="utf-8") as f:
+    f.write(text)
+PY
+  echo "Normalized $PREFIX/lib/pkgconfig/sdl2.pc:"
+  cat "$PREFIX/lib/pkgconfig/sdl2.pc"
+fi
+
+echo "==> Building zlib ($ZLIB_TAG) static PIC for $ABI (API $API_LEVEL)"
+if [[ ! -d "$ZLIB_SRC/.git" ]]; then
+  git clone --depth 1 --branch "$ZLIB_TAG" https://github.com/madler/zlib.git "$ZLIB_SRC"
+fi
+ZLIB_BUILD="$WORK_ROOT/zlib-build"
+rm -rf "$ZLIB_BUILD"
+cmake -S "$ZLIB_SRC" -B "$ZLIB_BUILD" \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI="$ABI" \
+  -DANDROID_PLATFORM="android-$API_LEVEL" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+  -DBUILD_SHARED_LIBS=OFF \
+  -DZLIB_BUILD_EXAMPLES=OFF
+cmake --build "$ZLIB_BUILD" --parallel
+cmake --install "$ZLIB_BUILD"
+# Keep only static PIC libz.a in $PREFIX/lib so no unbundled libz.so is needed at runtime.
+rm -f "$PREFIX/lib/libz.so"*
+
+echo "==> Building libpng ($LIBPNG_TAG) static PIC for $ABI (API $API_LEVEL)"
+if [[ ! -d "$LIBPNG_SRC/.git" ]]; then
+  git clone --depth 1 --branch "$LIBPNG_TAG" https://github.com/glennrp/libpng.git "$LIBPNG_SRC"
+fi
+LIBPNG_BUILD="$WORK_ROOT/libpng-build"
+rm -rf "$LIBPNG_BUILD"
+cmake -S "$LIBPNG_SRC" -B "$LIBPNG_BUILD" \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK_HOME/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI="$ABI" \
+  -DANDROID_PLATFORM="android-$API_LEVEL" \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+  -DPNG_SHARED=OFF \
+  -DPNG_STATIC=ON \
+  -DPNG_TESTS=OFF \
+  -DPNG_EXECUTABLES=OFF \
+  -DZLIB_ROOT="$PREFIX" \
+  -DZLIB_INCLUDE_DIR="$PREFIX/include" \
+  -DZLIB_LIBRARY="$PREFIX/lib/libz.a"
+cmake --build "$LIBPNG_BUILD" --parallel
+cmake --install "$LIBPNG_BUILD"
+if [[ ! -e "$PREFIX/lib/libpng.a" && -f "$PREFIX/lib/libpng16.a" ]]; then
+  ln -sf libpng16.a "$PREFIX/lib/libpng.a"
+fi
+if [[ ! -f "$PREFIX/include/png.h" || ! -e "$PREFIX/lib/libpng.a" ]]; then
+  echo "ERROR: libpng static headers/library missing under $PREFIX" >&2
+  exit 1
+fi
+
 echo "==> Preparing DOSBox-X ($DOSBOXX_TAG) for $ABI"
 if [[ ! -d "$DOSBOXX_SRC/.git" ]]; then
   git clone --depth 1 --branch "$DOSBOXX_TAG" https://github.com/joncampbell123/dosbox-x.git "$DOSBOXX_SRC"
 fi
 
+# Always start from a clean upstream checkout before applying Android entry shim.
+git -C "$DOSBOXX_SRC" checkout -- .
+
 DOSBOXX_REV="$(git -C "$DOSBOXX_SRC" rev-parse HEAD)"
 echo "Upstream DOSBox-X commit: $DOSBOXX_REV"
+
+echo "==> Applying Android shared-library entry & lifecycle bridge to src/gui/sdlmain.cpp"
+python3 - "$DOSBOXX_SRC/src/gui/sdlmain.cpp" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8", errors="replace") as f:
+    src = f.read()
+
+if "MXDOSBOX_ANDROID_ENTRY_SHIM" in src:
+    sys.exit(0)
+
+preamble = """#ifndef MXDOSBOX_ANDROID_ENTRY_SHIM
+#define MXDOSBOX_ANDROID_ENTRY_SHIM 1
+#ifdef __ANDROID__
+#include <atomic>
+#include <unistd.h>
+#include <android/log.h>
+static std::atomic<bool> g_mxdosbox_shutdown_requested{false};
+static std::atomic<bool> g_mxdosbox_pause_requested{false};
+#endif
+#endif
+
+"""
+
+# 1. Inject thread-safe shutdown & pause handling inside GFX_Events()
+gfx_pattern = re.compile(r"(void\s+GFX_Events\s*\(\s*(?:void)?\s*\)\s*\{)")
+gfx_match = gfx_pattern.search(src)
+if not gfx_match:
+    raise RuntimeError("Could not locate GFX_Events() definition in src/gui/sdlmain.cpp")
+
+gfx_hook = """
+#ifdef __ANDROID__
+    if (g_mxdosbox_shutdown_requested.load(std::memory_order_relaxed)) {
+        throw(0);
+    }
+    while (g_mxdosbox_pause_requested.load(std::memory_order_relaxed) &&
+           !g_mxdosbox_shutdown_requested.load(std::memory_order_relaxed)) {
+        SDL_Event android_ev;
+        while (SDL_PollEvent(&android_ev)) {
+            if (android_ev.type == SDL_QUIT) {
+                g_mxdosbox_shutdown_requested.store(true, std::memory_order_relaxed);
+                throw(0);
+            }
+        }
+        usleep(16000);
+    }
+#endif
+"""
+src = src[:gfx_match.end()] + gfx_hook + src[gfx_match.end():]
+
+# 2. Rename main(int argc, char* argv[]) -> dosbox_x_android_main(int argc, char* argv[])
+main_pattern = re.compile(
+    r"^([ \t]*)int[ \t]+main[ \t]*\([ \t]*int[ \t]+argc[ \t]*,[ \t]*char[ \t]*(?:\*[ \t]*argv\[\]|\*\*[ \t]*argv)[ \t]*\)",
+    re.MULTILINE
+)
+main_match = main_pattern.search(src)
+if not main_match:
+    raise RuntimeError("Could not locate main(int argc, char* argv[]) in src/gui/sdlmain.cpp")
+
+replacement = (
+    f"{main_match.group(1)}extern \"C\" __attribute__((visibility(\"default\"))) "
+    "int dosbox_x_android_main(int argc, char* argv[])"
+)
+src = src[:main_match.start()] + replacement + src[main_match.end():]
+
+# Reset atomic flags each time dosbox_x_android_main begins
+brace_pos = src.find("{", main_match.start() + len(replacement))
+if brace_pos == -1:
+    raise RuntimeError("Could not locate opening brace of dosbox_x_android_main")
+entry_reset = """
+#ifdef __ANDROID__
+    g_mxdosbox_shutdown_requested.store(false, std::memory_order_relaxed);
+    g_mxdosbox_pause_requested.store(false, std::memory_order_relaxed);
+#endif
+"""
+src = src[:brace_pos + 1] + entry_reset + src[brace_pos + 1:]
+
+# 3. Export JNI lifecycle controls
+exports = """
+#ifdef __ANDROID__
+extern "C" __attribute__((visibility("default"))) void dosbox_x_android_request_shutdown(void) {
+    g_mxdosbox_shutdown_requested.store(true, std::memory_order_relaxed);
+    SDL_Event ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.type = SDL_QUIT;
+    SDL_PushEvent(&ev);
+}
+
+extern "C" __attribute__((visibility("default"))) void dosbox_x_android_set_paused(int paused) {
+    g_mxdosbox_pause_requested.store(paused != 0, std::memory_order_relaxed);
+    SDL_Event ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.type = SDL_USEREVENT;
+    SDL_PushEvent(&ev);
+}
+#endif
+"""
+
+src = preamble + src + exports
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+print("Patched src/gui/sdlmain.cpp successfully.")
+PY
 
 DOSBOXX_BUILD="$WORK_ROOT/dosbox-x-build"
 rm -rf "$DOSBOXX_BUILD"
@@ -99,36 +281,95 @@ if [[ ! -x "./configure" && -x "./autogen.sh" ]]; then
 fi
 popd >/dev/null
 
-# Explicitly disable desktop/optional dependencies not bundled in Android APK:
-# OpenGL (desktop GL), FluidSynth, MT-32, X11, Wayland, libslirp/libpcap (opt-in networking), printer
+# Isolate pkg-config completely from host x86_64 libraries!
+export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
+unset PKG_CONFIG_PATH
+
 pushd "$DOSBOXX_BUILD" >/dev/null
-PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" \
-CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__" \
-LDFLAGS="-L$PREFIX/lib -llog -landroid" \
-"$DOSBOXX_SRC/configure" \
-  --host="$HOST_TRIPLE" \
-  --prefix="$PREFIX" \
-  --with-sysroot="$SYSROOT" \
-  --enable-sdl2 \
-  --with-sdl2-prefix="$PREFIX" \
-  --disable-opengl \
-  --disable-fluidsynth \
-  --disable-mt32 \
-  --disable-x11 \
-  --disable-slirp \
-  --disable-printer \
-  --disable-debug \
-  --enable-core-inline
-
-make -j"$(nproc)"
-echo "NOTE: Upstream Autotools produces an executable by default unless Android shared-library"
-echo "      patch 0001-android-entry-and-paths.patch is applied and linked as libdosbox-x.so."
-popd >/dev/null
-
-if [[ ! -f "$PREFIX/lib/libdosbox-x.so" ]]; then
-  echo "ERROR: $PREFIX/lib/libdosbox-x.so was not produced. Verify Android patch 0001-android-entry-and-paths.patch." >&2
+if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN_HANDLED" \
+     CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN_HANDLED" \
+     CXXFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -DSDL_MAIN_HANDLED" \
+     LDFLAGS="-L$PREFIX/lib -llog -landroid -static-libstdc++" \
+     ac_cv_header_linux_kvm_h=no \
+     ac_cv_header_iconv_h=no \
+     "$DOSBOXX_SRC/configure" \
+       --host="$HOST_TRIPLE" \
+       --prefix="$PREFIX" \
+       --enable-sdl2 \
+       --with-sdl2-prefix="$PREFIX" \
+       --disable-opengl \
+       --disable-freetype \
+       --disable-mt32 \
+       --disable-x11 \
+       --disable-printer \
+       --disable-debug \
+       --disable-gamelink \
+       --disable-alsa-midi \
+       --disable-sdlnet; then
+  echo "=== DOSBox-X configure failed; last 120 lines of config.log ===" >&2
+  tail -n 120 config.log >&2 || true
   exit 1
 fi
+
+echo "==> Configuring src/Makefile to link DOSBox-X core as shared library libdosbox-x.so"
+BINARY_NAME="$(python3 - "$DOSBOXX_BUILD/src/Makefile" <<'PY'
+import re
+import sys
+
+makefile_path = sys.argv[1]
+with open(makefile_path, "r", encoding="utf-8") as f:
+    text = f.read()
+
+m = re.search(r"^bin_PROGRAMS\s*=\s*(\S+)", text, re.MULTILINE)
+if not m:
+    raise RuntimeError("Could not find bin_PROGRAMS in src/Makefile")
+bin_name = m.group(1).replace("$(EXEEXT)", "")
+safe_name = re.sub(r"[^A-Za-z0-9_]", "_", bin_name)
+
+link_var = f"{safe_name}_LINK"
+shared_flags = "-shared -Wl,-soname,libdosbox-x.so -static-libstdc++"
+
+def patch_link_rule(src_text: str, var_name: str) -> str | None:
+    pattern = re.compile(
+        rf"^({re.escape(var_name)}\s*=\s*[^\n]*\$\(CXXLD\))",
+        re.MULTILINE,
+    )
+    if not pattern.search(src_text):
+        return None
+    return pattern.sub(rf"\1 {shared_flags}", src_text, count=1)
+
+updated = patch_link_rule(text, link_var) or patch_link_rule(text, "CXXLINK")
+if updated is None:
+    raise RuntimeError(f"Could not patch {link_var} or CXXLINK with $(CXXLD) in src/Makefile")
+text = updated
+
+with open(makefile_path, "w", encoding="utf-8") as f:
+    f.write(text)
+print(bin_name)
+PY
+)"
+
+make -j"$(nproc)"
+popd >/dev/null
+
+BUILT_SO="$DOSBOXX_BUILD/src/$BINARY_NAME"
+if [[ ! -f "$BUILT_SO" ]]; then
+  echo "ERROR: Expected built shared object at '$BUILT_SO' was not produced." >&2
+  exit 1
+fi
+cp "$BUILT_SO" "$PREFIX/lib/libdosbox-x.so"
+
+# Verify libdosbox-x.so is a real ELF shared object exporting required JNI entry points.
+"$TOOLCHAIN/bin/llvm-readelf" -h "$PREFIX/lib/libdosbox-x.so" | grep -q "DYN" || {
+  echo "ERROR: $PREFIX/lib/libdosbox-x.so is not an ELF shared object (ET_DYN)." >&2
+  exit 1
+}
+for sym in dosbox_x_android_main dosbox_x_android_request_shutdown dosbox_x_android_set_paused; do
+  "$TOOLCHAIN/bin/llvm-nm" -D --defined-only "$PREFIX/lib/libdosbox-x.so" | grep -q "$sym" || {
+    echo "ERROR: Required symbol '$sym' not exported by $PREFIX/lib/libdosbox-x.so" >&2
+    exit 1
+  }
+done
 
 echo "==> Building JNI bridge (libmxdosbox_jni.so) for $ABI"
 JNI_BUILD="$WORK_ROOT/jni-build"

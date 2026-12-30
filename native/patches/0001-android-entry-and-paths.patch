@@ -1,23 +1,24 @@
 --- a/src/gui/sdlmain.cpp
 +++ b/src/gui/sdlmain.cpp
-@@ -0,0 +1,22 @@
-+// MXDosBox-X Android Port Patch Reference (0001-android-entry-and-paths.patch)
+@@ -0,0 +1,24 @@
++// MXDosBox-X Android Port Patch Specification (0001-android-entry-and-paths.patch)
 +//
-+// This documented patch specification is applied ONLY during the Android NDK
-+// cross-build of pinned upstream dosbox-x-v2026.12.01 (scripts/build_dosboxx_android.sh).
++// Applied deterministically by scripts/build_dosboxx_android.sh during the NDK
++// cross-build of pinned upstream dosbox-x-v2026.12.01.
 +//
-+// Exact upstream changes required in src/gui/sdlmain.cpp (guarded by #ifdef __ANDROID__):
-+// 1. Export `int dosbox_x_android_main(int argc, char** argv)` calling the real
-+//    upstream startup path without installing desktop-only signal/console handlers.
-+// 2. Export `void dosbox_x_android_request_shutdown(void)` setting the upstream
-+//    exit flag (`throw(0)` avoided across C linkage; sets atomic exit request checked
-+//    in the main DOSBox_Loop callback).
-+// 3. Export `void dosbox_x_android_set_paused(int paused)` calling the upstream
-+//    `PauseDOSBox()` toggle in a thread-safe manner.
-+// 4. Route `LOG_MSG(...)` output to `__android_log_print(ANDROID_LOG_INFO, "DOSBoxX", ...)`
-+//    in addition to optional log file under `HOME`.
-+// 5. Disable desktop-only X11/Wayland/Win32 dialog helpers when building with
-+//    `--enable-sdl2 --disable-opengl --disable-fluidsynth --disable-mt32 --disable-x11`.
-+//
-+// Note: Upstream line numbers must be re-verified against the checked-out commit
-+// before running `git apply` in CI. Do not apply blindly to unpinned master.
++// Exact upstream changes applied to src/gui/sdlmain.cpp (guarded by #ifdef __ANDROID__):
++// 1. Add atomic lifecycle flags (`g_mxdosbox_shutdown_requested`,
++//    `g_mxdosbox_pause_requested`) at the top of src/gui/sdlmain.cpp.
++// 2. Hook `GFX_Events()` to check `g_mxdosbox_shutdown_requested` (unwinding via
++//    `throw(0)` on the emulator thread) and wait while `g_mxdosbox_pause_requested`
++//    is active while still pumping `SDL_QUIT` events.
++// 3. Export `dosbox_x_android_main(int argc, char* argv[])` by renaming the
++//    upstream `main(int argc, char* argv[])` entry point with default ELF visibility
++//    and resetting lifecycle flags on each VM launch (`-DSDL_MAIN_HANDLED`).
++// 4. Export `dosbox_x_android_request_shutdown(void)` and
++//    `dosbox_x_android_set_paused(int paused)` with default ELF visibility, waking
++//    `GFX_Events()` via `SDL_PushEvent`.
++// 5. Link generated `src/Makefile` target as a PIC shared library (`libdosbox-x.so`)
++//    against static PIC `zlib` (`v1.3.1`), static PIC `libpng` (`v1.6.44`), and
++//    shared `libSDL2.so` (`release-2.32.2`), verifying exported ELF symbols via
++//    `llvm-readelf` and `llvm-nm`.

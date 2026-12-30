@@ -9,6 +9,8 @@
 |---|---|---|---|
 | DOSBox-X | `dosbox-x-v2026.12.01` | GPL-2.0+ | https://github.com/joncampbell123/dosbox-x |
 | SDL2 | `release-2.32.2` | zlib | https://github.com/libsdl-org/SDL |
+| zlib | `v1.3.1` | zlib | https://github.com/madler/zlib |
+| libpng | `v1.6.44` | libpng | https://github.com/glennrp/libpng |
 
 ## Android Application Libraries
 | Library | License |
