@@ -485,6 +485,13 @@ EOF
   -L"$PREFIX/lib" -lpng -lz -lSDL2 -llog -landroid -lm
 rm -f "$DOSBOXX_BUILD/link_probe" "$DOSBOXX_BUILD/link_probe.c"
 
+EXTRA_CONFIGURE_FLAGS=()
+if [[ "$ABI" == "x86" ]]; then
+  # core_dyn_x86/risc_x86.h clobbers %ebx and emits non-PIC pushl $(label) relocations,
+  # which fail in 32-bit x86 Android -fPIC shared libraries. core_dynrec remains enabled.
+  EXTRA_CONFIGURE_FLAGS+=(--disable-dynamic-x86)
+fi
+
 pushd "$DOSBOXX_BUILD" >/dev/null
 if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
@@ -506,7 +513,8 @@ if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOU
        --disable-debug \
        --disable-gamelink \
        --disable-alsa-midi \
-       --disable-sdlnet; then
+       --disable-sdlnet \
+       ${EXTRA_CONFIGURE_FLAGS[@]+"${EXTRA_CONFIGURE_FLAGS[@]}"}; then
   echo "=== DOSBox-X configure failed; matching conftest errors in config.log ===" >&2
   grep -n -B2 -A20 -E 'error:|unable to find|cannot find|undefined reference|undefined symbol' config.log | tail -n 120 >&2 || true
   echo "=== Last 60 lines of config.log ===" >&2

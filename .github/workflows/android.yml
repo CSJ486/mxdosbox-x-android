@@ -87,9 +87,25 @@ jobs:
         run: chmod +x scripts/*.sh gradlew
 
       - name: Cross-compile DOSBox-X & SDL2 (${{ matrix.abi }})
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p build-logs
-          bash scripts/build_dosboxx_android.sh "${{ matrix.abi }}" 2>&1 | tee "build-logs/native-${{ matrix.abi }}.log"
+          LOG_FILE="build-logs/native-${{ matrix.abi }}.log"
+          BUILD_RC=0
+          bash scripts/build_dosboxx_android.sh "${{ matrix.abi }}" 2>&1 | tee "$LOG_FILE" || BUILD_RC="${PIPESTATUS[0]}"
+          if [[ "$BUILD_RC" -ne 0 ]]; then
+            echo "=== Native build failed for ${{ matrix.abi }} (exit $BUILD_RC); last 80 lines ===" >&2
+            tail -n 80 "$LOG_FILE" >&2 || true
+            exit "$BUILD_RC"
+          fi
+          for lib in libSDL2.so libdosbox-x.so libmxdosbox_jni.so; do
+            if [[ ! -s "app/src/main/jniLibs/${{ matrix.abi }}/$lib" ]]; then
+              echo "ERROR: Missing or empty app/src/main/jniLibs/${{ matrix.abi }}/$lib after build." >&2
+              ls -la "app/src/main/jniLibs/${{ matrix.abi }}" >&2 || true
+              exit 1
+            fi
+          done
 
       - name: Upload native libraries (${{ matrix.abi }})
         uses: actions/upload-artifact@v4
