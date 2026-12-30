@@ -28,6 +28,7 @@ data class NativeLibraryStatus(
 
 data class NativeCapabilities(
     val coreLoaded: Boolean,
+    val sdlHostReady: Boolean,
     val upstreamRevision: String,
     val sdlVersion: String,
     val abiList: List<String>,
@@ -61,6 +62,13 @@ object NativeBridge {
     private var librariesProbed = false
     private var libraryStatuses: List<NativeLibraryStatus> = emptyList()
     private var allCoreLibrariesLoaded = false
+
+    val isSdlHostReady: Boolean by lazy {
+        runCatching {
+            Class.forName("org.libsdl.app.SDLActivity", false, NativeBridge::class.java.classLoader)
+            true
+        }.getOrDefault(false)
+    }
 
     val isNativeAvailable: Boolean
         get() {
@@ -104,6 +112,13 @@ object NativeBridge {
                 "DOSBox-X native core is not packaged in this APK. No emulation is faked. " +
                     "Cross-compile using scripts/build_dosboxx_android.sh or .github/workflows/android.yml."
             )
+        } else if (!isSdlHostReady) {
+            _engineState.value = EngineState.ERROR_RUNTIME
+            appendLog(
+                "WARN",
+                "Native libraries loaded, but SDL2 Android Java host (org.libsdl.app.SDLActivity) " +
+                    "is not attached in this build. Video/audio execution is disabled to prevent crashes."
+            )
         } else {
             _engineState.value = EngineState.STOPPED
         }
@@ -139,6 +154,10 @@ object NativeBridge {
             unavailable.add("DOSBox-X CPU/x86 emulation (libdosbox-x.so not built)")
             unavailable.add("SDL2 Android video surface & audio (libSDL2.so not built)")
             unavailable.add("JNI bridge (libmxdosbox_jni.so not built)")
+        } else if (!isSdlHostReady) {
+            unavailable.add(
+                "SDL2 Android video/audio host (org.libsdl.app.SDLActivity surface bridge not yet integrated — launch blocked to prevent crashes)"
+            )
         }
         unavailable.addAll(
             listOf(
@@ -154,6 +173,7 @@ object NativeBridge {
 
         return NativeCapabilities(
             coreLoaded = allCoreLibrariesLoaded,
+            sdlHostReady = isSdlHostReady,
             upstreamRevision = upstreamRev,
             sdlVersion = sdlVer,
             abiList = abis,
@@ -168,6 +188,15 @@ object NativeBridge {
         if (!isNativeAvailable) {
             _engineState.value = EngineState.ERROR_NATIVE_MISSING
             appendLog("ERROR", "Cannot start session: native DOSBox-X core is unavailable.")
+            return false
+        }
+        if (!isSdlHostReady || !runCatching { nativeIsSdlJavaReady() }.getOrDefault(false)) {
+            _engineState.value = EngineState.ERROR_RUNTIME
+            appendLog(
+                "ERROR",
+                "Cannot start DOSBox-X session: SDL2 Android Java host (org.libsdl.app.SDLActivity) " +
+                    "is not attached in this build. Launch aborted safely to avoid native crash."
+            )
             return false
         }
         _engineState.value = EngineState.STARTING
@@ -296,4 +325,5 @@ object NativeBridge {
     private external fun nativeGetUpstreamRevision(): String
     private external fun nativeGetSdlVersion(): String
     private external fun nativeGetFeatureFlags(): String
+    private external fun nativeIsSdlJavaReady(): Boolean
 }

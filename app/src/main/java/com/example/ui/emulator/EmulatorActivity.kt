@@ -50,6 +50,7 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
     private var profile: DosProfileEntity? = null
     private var profileId: Long = -1L
     private var sessionStartMs: Long = 0L
+    private var sessionStarted = false
     private var isFullscreen = false
     private var mouseMode = "absolute"
     private var mouseCaptured = false
@@ -321,26 +322,45 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
             binding.tvEmuConfPreview.text = rawConf.take(2200)
 
             val caps = NativeBridge.getCapabilities()
-            if (!caps.coreLoaded) {
-                binding.nativeMissingOverlay.visibility = View.VISIBLE
-                binding.sdlSurfaceView.visibility = View.GONE
-                val errSb = StringBuilder()
-                errSb.appendLine("ABI: ${caps.primaryAbi} | Upstream: ${caps.upstreamRevision}")
-                caps.libraryStatuses.forEach { st ->
-                    val line = if (st.loaded) "OK" else "MISSING — ${st.errorMessage}"
-                    errSb.appendLine("lib${st.libraryName}.so: $line")
-                }
-                binding.tvEmuLibErrors.text = errSb.toString().trim()
-                updateInputEcho("Input test ready — events are NOT sent to DOS until native .so libs are built.")
+            if (!caps.coreLoaded || !caps.sdlHostReady) {
+                showUnavailableOverlay(caps)
             } else {
                 binding.nativeMissingOverlay.visibility = View.GONE
                 binding.sdlSurfaceView.visibility = View.VISIBLE
                 requestAudioFocus()
                 NativeBridge.setMasterVolume(prefs.masterVolume, prefs.audioMuted)
                 sessionStartMs = System.currentTimeMillis()
-                NativeBridge.startSession(confFile.absolutePath, app.container.storageManager.dosStorageDir.absolutePath)
+                val started = NativeBridge.startSession(
+                    confFile.absolutePath,
+                    app.container.storageManager.dosStorageDir.absolutePath
+                )
+                sessionStarted = started
+                if (!started) {
+                    abandonAudioFocus()
+                    showUnavailableOverlay(NativeBridge.getCapabilities())
+                }
             }
         }
+    }
+
+    private fun showUnavailableOverlay(caps: com.example.nativebridge.NativeCapabilities) {
+        binding.nativeMissingOverlay.visibility = View.VISIBLE
+        binding.sdlSurfaceView.visibility = View.GONE
+        val errSb = StringBuilder()
+        errSb.appendLine("ABI: ${caps.primaryAbi} | Upstream: ${caps.upstreamRevision}")
+        caps.libraryStatuses.forEach { st ->
+            val line = if (st.loaded) "OK" else "MISSING — ${st.errorMessage}"
+            errSb.appendLine("lib${st.libraryName}.so: $line")
+        }
+        if (caps.coreLoaded && !caps.sdlHostReady) {
+            errSb.appendLine()
+            errSb.appendLine(
+                "SDL2 Android host bridge (org.libsdl.app.SDLActivity) is not integrated yet. " +
+                    "Native execution is paused safely to prevent crashes."
+            )
+        }
+        binding.tvEmuLibErrors.text = errSb.toString().trim()
+        updateInputEcho("Input test ready — events are NOT sent to DOS until native host is ready.")
     }
 
     private fun observeNativeState() {
@@ -609,21 +629,22 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
 
     override fun onPause() {
         super.onPause()
-        if (NativeBridge.isNativeAvailable) {
+        if (sessionStarted && NativeBridge.isNativeAvailable) {
             NativeBridge.pauseSession()
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (NativeBridge.isNativeAvailable && NativeBridge.engineState.value == EngineState.PAUSED) {
+        if (sessionStarted && NativeBridge.isNativeAvailable && NativeBridge.engineState.value == EngineState.PAUSED) {
             NativeBridge.resumeSession()
         }
     }
 
     override fun onDestroy() {
         abandonAudioFocus()
-        if (NativeBridge.isNativeAvailable) {
+        if (sessionStarted && NativeBridge.isNativeAvailable) {
+            sessionStarted = false
             NativeBridge.stopSession()
             val elapsed = if (sessionStartMs > 0L) System.currentTimeMillis() - sessionStartMs else 0L
             val pid = profileId

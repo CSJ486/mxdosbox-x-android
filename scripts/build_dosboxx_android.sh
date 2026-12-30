@@ -82,6 +82,54 @@ if [[ ! -d "$SDL2_SRC/.git" ]]; then
   git clone --depth 1 --branch "$SDL2_TAG" https://github.com/libsdl-org/SDL.git "$SDL2_SRC"
 fi
 
+# Always start from a clean upstream SDL2 checkout before applying Android JNI safety patch.
+git -C "$SDL2_SRC" checkout -- .
+
+echo "==> Patching SDL2 src/core/android/SDL_android.c so JNI_OnLoad clears missing-class exceptions"
+python3 - "$SDL2_SRC/src/core/android/SDL_android.c" <<'PY'
+import sys
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8", errors="replace") as f:
+    src = f.read()
+
+if "MXDOSBOX_SDL_JNI_EXCEPTION_CLEAR" in src:
+    sys.exit(0)
+
+old = """static void register_methods(JNIEnv *env, const char *classname, JNINativeMethod *methods, int nb)
+{
+    jclass clazz = (*env)->FindClass(env, classname);
+    if (!clazz || (*env)->RegisterNatives(env, clazz, methods, nb) < 0) {
+        __android_log_print(ANDROID_LOG_ERROR, "SDL", "Failed to register methods of %s", classname);
+        return;
+    }
+}"""
+
+new = """static void register_methods(JNIEnv *env, const char *classname, JNINativeMethod *methods, int nb)
+{
+    /* MXDOSBOX_SDL_JNI_EXCEPTION_CLEAR: prevent ART CheckJNI SIGABRT when SDL Java host classes are absent. */
+    jclass clazz = (*env)->FindClass(env, classname);
+    if (!clazz) {
+        (*env)->ExceptionClear(env);
+        __android_log_print(ANDROID_LOG_WARN, "SDL", "Optional SDL Java class '%s' not found; skipping registration.", classname);
+        return;
+    }
+    if ((*env)->RegisterNatives(env, clazz, methods, nb) < 0) {
+        (*env)->ExceptionClear(env);
+        __android_log_print(ANDROID_LOG_ERROR, "SDL", "Failed to register methods of %s", classname);
+    }
+    (*env)->DeleteLocalRef(env, clazz);
+}"""
+
+if old not in src:
+    raise RuntimeError("Could not locate register_methods() in SDL_android.c")
+
+src = src.replace(old, new, 1)
+with open(path, "w", encoding="utf-8") as f:
+    f.write(src)
+print("Patched SDL_android.c register_methods() successfully.")
+PY
+
 SDL2_BUILD="$WORK_ROOT/sdl2-build"
 rm -rf "$SDL2_BUILD"
 cmake -S "$SDL2_SRC" -B "$SDL2_BUILD" \
@@ -91,6 +139,7 @@ cmake -S "$SDL2_SRC" -B "$SDL2_BUILD" \
   -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+  -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,--exclude-libs,libc++_static.a -Wl,--exclude-libs,libc++abi.a" \
   -DSDL_SHARED=ON \
   -DSDL_STATIC=OFF \
   -DSDL_TEST=OFF
@@ -352,6 +401,7 @@ shim_globals = """
 #define MXDOSBOX_ANDROID_ENTRY_SHIM 1
 #ifdef __ANDROID__
 #include <atomic>
+#include <exception>
 #include <android/log.h>
 static std::atomic<bool> g_mxdosbox_shutdown_requested{false};
 static std::atomic<bool> g_mxdosbox_pause_requested{false};
@@ -423,23 +473,38 @@ exports = """
 extern "C" __attribute__((visibility("default"))) int dosbox_x_android_main(int argc, char* argv[]) {
     g_mxdosbox_shutdown_requested.store(false, std::memory_order_relaxed);
     g_mxdosbox_pause_requested.store(false, std::memory_order_relaxed);
-    return mxdosbox_x_main_cpp(argc, argv);
+    try {
+        return mxdosbox_x_main_cpp(argc, argv);
+    } catch (int code) {
+        __android_log_print(ANDROID_LOG_INFO, "MXDosBoxX", "DOSBox-X exited via integer exception (%d)", code);
+        return code;
+    } catch (const std::exception& e) {
+        __android_log_print(ANDROID_LOG_ERROR, "MXDosBoxX", "DOSBox-X threw exception: %s", e.what());
+        return 1;
+    } catch (...) {
+        __android_log_print(ANDROID_LOG_ERROR, "MXDosBoxX", "DOSBox-X threw unknown exception");
+        return 1;
+    }
 }
 
 extern "C" __attribute__((visibility("default"))) void dosbox_x_android_request_shutdown(void) {
     g_mxdosbox_shutdown_requested.store(true, std::memory_order_relaxed);
-    SDL_Event ev;
-    memset(&ev, 0, sizeof(ev));
-    ev.type = SDL_QUIT;
-    SDL_PushEvent(&ev);
+    if (SDL_WasInit(SDL_INIT_EVENTS) != 0) {
+        SDL_Event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.type = SDL_QUIT;
+        SDL_PushEvent(&ev);
+    }
 }
 
 extern "C" __attribute__((visibility("default"))) void dosbox_x_android_set_paused(int paused) {
     g_mxdosbox_pause_requested.store(paused != 0, std::memory_order_relaxed);
-    SDL_Event ev;
-    memset(&ev, 0, sizeof(ev));
-    ev.type = SDL_USEREVENT;
-    SDL_PushEvent(&ev);
+    if (SDL_WasInit(SDL_INIT_EVENTS) != 0) {
+        SDL_Event ev;
+        memset(&ev, 0, sizeof(ev));
+        ev.type = SDL_USEREVENT;
+        SDL_PushEvent(&ev);
+    }
 }
 #endif
 """
@@ -496,7 +561,7 @@ pushd "$DOSBOXX_BUILD" >/dev/null
 if ! CPPFLAGS="-I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      CFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
      CXXFLAGS="-O2 -fPIC -I$PREFIX/include -I$PREFIX/include/SDL2 -D__ANDROID__ -D_GNU_SOURCE -DSDL_MAIN_HANDLED" \
-     LDFLAGS="-L$PREFIX/lib -static-libstdc++" \
+     LDFLAGS="-L$PREFIX/lib -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,--exclude-libs,libc++_static.a -Wl,--exclude-libs,libc++abi.a" \
      LIBS="-lm -ldl -llog -landroid" \
      ac_cv_header_linux_kvm_h=no \
      ac_cv_header_iconv_h=no \
@@ -540,6 +605,8 @@ safe_name = re.sub(r"[^A-Za-z0-9_]", "_", bin_name)
 link_var = f"{safe_name}_LINK"
 shared_flags = (
     "-shared -Wl,-soname,libdosbox-x.so -static-libstdc++ "
+    "-Wl,-z,max-page-size=16384 "
+    "-Wl,--exclude-libs,libc++_static.a -Wl,--exclude-libs,libc++abi.a "
     "-Wl,-u,dosbox_x_android_main "
     "-Wl,-u,dosbox_x_android_request_shutdown "
     "-Wl,-u,dosbox_x_android_set_paused"
@@ -632,6 +699,7 @@ cmake -S "$ROOT_DIR/app/src/main/native/android-jni" -B "$JNI_BUILD" \
   -DANDROID_PLATFORM="android-$API_LEVEL" \
   -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,--exclude-libs,libc++_static.a -Wl,--exclude-libs,libc++abi.a" \
   -DPREBUILT_ROOT="$PREFIX" \
   -DSDL2_INCLUDE_DIR="$PREFIX/include/SDL2"
 cmake --build "$JNI_BUILD" --parallel
@@ -646,6 +714,8 @@ for so in "$PREFIX/lib/libSDL2.so" "$PREFIX/lib/libdosbox-x.so" "$JNI_BUILD/libm
     echo "ERROR: Invalid ELF file: $so" >&2
     exit 1
   fi
+  echo "Program header alignment for $(basename "$so"):"
+  "$TOOLCHAIN/bin/llvm-readelf" -l "$so" | grep "LOAD" || true
   cp "$so" "$JNI_OUT/"
 done
 

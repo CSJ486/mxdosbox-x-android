@@ -45,3 +45,9 @@ target_link_libraries(mxdosbox_jni
     ${LOG_LIB}
     ${ANDROID_LIB}
 )
+
+target_link_options(mxdosbox_jni PRIVATE
+    "-Wl,-z,max-page-size=16384"
+    "-Wl,--exclude-libs,libc++_static.a"
+    "-Wl,--exclude-libs,libc++abi.a"
+)

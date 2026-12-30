@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -38,19 +39,41 @@ jclass g_bridge_class = nullptr;
 jmethodID g_on_log_method = nullptr;
 jmethodID g_on_state_method = nullptr;
 
+void clear_jni_exception(JNIEnv* env) {
+    if (env && env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+}
+
+bool is_sdl_android_java_bridge_present(JNIEnv* env) {
+    if (!env) return false;
+    jclass cls = env->FindClass("org/libsdl/app/SDLActivity");
+    if (!cls) {
+        clear_jni_exception(env);
+        return false;
+    }
+    env->DeleteLocalRef(cls);
+    return true;
+}
+
 void emit_java_log(const char* level, const char* msg) {
-    if (!g_jvm || !g_bridge_class || !g_on_log_method) return;
+    if (!g_jvm || !g_bridge_class || !g_on_log_method || !level || !msg) return;
     JNIEnv* env = nullptr;
     bool attached = false;
     if (g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
-        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) return;
+        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) return;
         attached = true;
     }
     jstring jLevel = env->NewStringUTF(level);
     jstring jMsg = env->NewStringUTF(msg);
-    env->CallStaticVoidMethod(g_bridge_class, g_on_log_method, jLevel, jMsg);
-    env->DeleteLocalRef(jLevel);
-    env->DeleteLocalRef(jMsg);
+    if (jLevel && jMsg) {
+        env->CallStaticVoidMethod(g_bridge_class, g_on_log_method, jLevel, jMsg);
+        clear_jni_exception(env);
+    } else {
+        clear_jni_exception(env);
+    }
+    if (jLevel) env->DeleteLocalRef(jLevel);
+    if (jMsg) env->DeleteLocalRef(jMsg);
     if (attached) g_jvm->DetachCurrentThread();
 }
 
@@ -59,10 +82,11 @@ void emit_java_state(int code) {
     JNIEnv* env = nullptr;
     bool attached = false;
     if (g_jvm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
-        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK) return;
+        if (g_jvm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) return;
         attached = true;
     }
     env->CallStaticVoidMethod(g_bridge_class, g_on_state_method, static_cast<jint>(code));
+    clear_jni_exception(env);
     if (attached) g_jvm->DetachCurrentThread();
 }
 
@@ -121,19 +145,37 @@ SDL_Keycode map_android_keycode(jint keyCode) {
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     g_jvm = vm;
     JNIEnv* env = nullptr;
-    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK || !env) {
         return JNI_ERR;
     }
     jclass localClass = env->FindClass("com/example/nativebridge/NativeBridge");
-    if (localClass) {
-        g_bridge_class = reinterpret_cast<jclass>(env->NewGlobalRef(localClass));
-        g_on_log_method = env->GetStaticMethodID(
-            g_bridge_class, "onNativeLogCallback", "(Ljava/lang/String;Ljava/lang/String;)V");
-        g_on_state_method = env->GetStaticMethodID(
-            g_bridge_class, "onNativeStateCallback", "(I)V");
-        env->DeleteLocalRef(localClass);
+    if (!localClass) {
+        clear_jni_exception(env);
+        LOGE("JNI_OnLoad could not locate NativeBridge class.");
+        return JNI_VERSION_1_6;
     }
+    jclass globalRef = reinterpret_cast<jclass>(env->NewGlobalRef(localClass));
+    env->DeleteLocalRef(localClass);
+    if (!globalRef) {
+        clear_jni_exception(env);
+        return JNI_VERSION_1_6;
+    }
+    jmethodID logMethod = env->GetStaticMethodID(
+        globalRef, "onNativeLogCallback", "(Ljava/lang/String;Ljava/lang/String;)V");
+    if (!logMethod) clear_jni_exception(env);
+    jmethodID stateMethod = env->GetStaticMethodID(
+        globalRef, "onNativeStateCallback", "(I)V");
+    if (!stateMethod) clear_jni_exception(env);
+
+    g_bridge_class = globalRef;
+    g_on_log_method = logMethod;
+    g_on_state_method = stateMethod;
     return JNI_VERSION_1_6;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_example_nativebridge_NativeBridge_nativeIsSdlJavaReady(JNIEnv* env, jobject) {
+    return is_sdl_android_java_bridge_present(env) ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -153,8 +195,21 @@ Java_com_example_nativebridge_NativeBridge_nativeStartEmulator(
     emit_java_state(5);
     return JNI_FALSE;
 #else
+    if (!is_sdl_android_java_bridge_present(env)) {
+        emit_java_log(
+            "ERROR",
+            "SDL2 Android Java host (org.libsdl.app.SDLActivity) is not present in this APK; "
+                "refusing to launch dosbox_x_android_main() to avoid native SIGSEGV inside SDL_Init.");
+        emit_java_state(5);
+        return JNI_FALSE;
+    }
+
     const std::string cfg = jstring_to_std(env, configPath);
     const std::string cwd = jstring_to_std(env, workingDir);
+
+    if (g_emu_thread.joinable()) {
+        g_emu_thread.join();
+    }
 
     g_running.store(true);
     g_paused.store(false);
@@ -181,10 +236,21 @@ Java_com_example_nativebridge_NativeBridge_nativeStartEmulator(
 
         emit_java_log("INFO", "Invoking dosbox_x_android_main()");
         emit_java_state(2);
-        const int rc = dosbox_x_android_main(static_cast<int>(args.size()), argv.data());
+        int rc = 1;
+        try {
+            rc = dosbox_x_android_main(static_cast<int>(args.size()), argv.data());
+        } catch (const std::exception& e) {
+            LOGE("dosbox_x_android_main threw exception: %s", e.what());
+            emit_java_log("ERROR", e.what());
+            rc = 1;
+        } catch (...) {
+            LOGE("dosbox_x_android_main threw unknown exception");
+            emit_java_log("ERROR", "Native DOSBox-X terminated with an unhandled exception.");
+            rc = 1;
+        }
         LOGI("dosbox_x_android_main exited with code %d", rc);
         g_running.store(false);
-        emit_java_state(0);
+        emit_java_state(rc == 0 ? 0 : 5);
     });
     return JNI_TRUE;
 #endif
@@ -219,6 +285,7 @@ Java_com_example_nativebridge_NativeBridge_nativeSendKeyEvent(
     JNIEnv*, jobject, jint keyCode, jint unicodeChar, jboolean isDown,
     jboolean shift, jboolean ctrl, jboolean alt) {
 #ifdef MXDOSBOX_HAS_SDL2
+    if (!g_running.load() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = isDown == JNI_TRUE ? SDL_KEYDOWN : SDL_KEYUP;
@@ -247,6 +314,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_example_nativebridge_NativeBridge_nativeSendMouseMotion(
     JNIEnv*, jobject, jfloat x, jfloat y, jboolean relative) {
 #ifdef MXDOSBOX_HAS_SDL2
+    if (!g_running.load() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = SDL_MOUSEMOTION;
@@ -267,6 +335,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_example_nativebridge_NativeBridge_nativeSendMouseButton(
     JNIEnv*, jobject, jint button, jboolean isDown) {
 #ifdef MXDOSBOX_HAS_SDL2
+    if (!g_running.load() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = isDown == JNI_TRUE ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Transparent-background monochrome C:\>_ prompt centered inside the 66dp safe zone -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M27,43H34L36,45V47H29V57H36V59L34,61H27L25,59V45Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39.5,46H43.5V50H39.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39.5,55H43.5V59H39.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47,42.5H50.8L56.8,61.5H53Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M62.5,44L71.5,52L62.5,60L60,57.4L66,52L60,46.6Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72,60.5H83V64H72Z" />
+</vector>

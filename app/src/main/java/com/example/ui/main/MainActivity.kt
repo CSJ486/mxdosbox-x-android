@@ -233,18 +233,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupNativeStatusBanner() {
         val available = NativeBridge.isNativeAvailable
-        binding.bannerNativeStatus.visibility = if (available) View.GONE else View.VISIBLE
+        val hostReady = NativeBridge.isSdlHostReady
+        val fullyReady = available && hostReady
+        binding.bannerNativeStatus.visibility = if (fullyReady) View.GONE else View.VISIBLE
         binding.btnBannerDiagnostics.setOnClickListener {
             startActivity(Intent(this, DiagnosticsActivity::class.java))
         }
         val header = binding.navigationView.getHeaderView(0)
         val badge = header.findViewById<android.widget.TextView>(R.id.nav_core_badge)
-        if (available) {
-            badge.text = "NATIVE CORE READY"
-            badge.setTextColor(getColor(R.color.dos_green))
-        } else {
-            badge.text = getString(R.string.status_native_missing_short)
-            badge.setTextColor(getColor(R.color.dos_red))
+        when {
+            fullyReady -> {
+                badge.text = "NATIVE CORE READY"
+                badge.setTextColor(getColor(R.color.dos_green))
+            }
+            available -> {
+                badge.text = "CORE LOADED • NO SDL HOST"
+                badge.setTextColor(getColor(R.color.dos_amber))
+            }
+            else -> {
+                badge.text = getString(R.string.status_native_missing_short)
+                badge.setTextColor(getColor(R.color.dos_red))
+            }
         }
     }
 
