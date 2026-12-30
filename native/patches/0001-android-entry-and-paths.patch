@@ -12,9 +12,12 @@
 +// 2. Hook `GFX_Events()` to check `g_mxdosbox_shutdown_requested` (unwinding via
 +//    `throw(0)` on the emulator thread) and wait while `g_mxdosbox_pause_requested`
 +//    is active while still pumping `SDL_QUIT` events.
-+// 3. Export `dosbox_x_android_main(int argc, char* argv[])` by renaming the
-+//    upstream `main(int argc, char* argv[])` entry point with default ELF visibility
-+//    and resetting lifecycle flags on each VM launch (`-DSDL_MAIN_HANDLED`).
++// 3. Rename upstream `main(int argc, char* argv[])` to static C++
++//    `mxdosbox_x_main_cpp(int argc, char* argv[])` (preserving C++ language
++//    linkage for local forward declarations inside main) and export an
++//    `extern "C"` wrapper `dosbox_x_android_main(int argc, char* argv[])` with
++//    default ELF visibility that resets lifecycle flags on each VM launch
++//    (`-DSDL_MAIN_HANDLED`).
 +// 4. Export `dosbox_x_android_request_shutdown(void)` and
 +//    `dosbox_x_android_set_paused(int paused)` with default ELF visibility, waking
 +//    `GFX_Events()` via `SDL_PushEvent`.

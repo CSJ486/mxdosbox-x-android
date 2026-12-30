@@ -294,7 +294,9 @@ src, x11_drv_count = x11_drv_pattern.subn(
 if x11_drv_count == 0:
     raise RuntimeError("Could not locate SDL_VIDEODRIVER=x11 fallback in src/gui/sdlmain.cpp")
 
-# 3. Rename main(int argc, char* argv[]) -> dosbox_x_android_main(int argc, char* argv[])
+# 3. Rename main(int argc, char* argv[]) -> static C++ mxdosbox_x_main_cpp(int argc, char* argv[]).
+# Keeping C++ language linkage on the body is mandatory because upstream main() contains
+# block-scope C++-linkage forward declarations (GUI_ResetResize, MAPPER_LosingFocus, CALLBACK_Init).
 main_pattern = re.compile(
     r"^([ \t]*)int[ \t]+main[ \t]*\([ \t]*int[ \t]+argc[ \t]*,[ \t]*char[ \t]*(?:\*[ \t]*argv\[\]|\*\*[ \t]*argv)[ \t]*\)",
     re.MULTILINE
@@ -303,27 +305,18 @@ main_match = main_pattern.search(src)
 if not main_match:
     raise RuntimeError("Could not locate main(int argc, char* argv[]) in src/gui/sdlmain.cpp")
 
-replacement = (
-    f"{main_match.group(1)}extern \"C\" __attribute__((visibility(\"default\"))) "
-    "int dosbox_x_android_main(int argc, char* argv[])"
-)
+replacement = f"{main_match.group(1)}static int mxdosbox_x_main_cpp(int argc, char* argv[])"
 src = src[:main_match.start()] + replacement + src[main_match.end():]
 
-# Reset atomic flags each time dosbox_x_android_main begins
-brace_pos = src.find("{", main_match.start() + len(replacement))
-if brace_pos == -1:
-    raise RuntimeError("Could not locate opening brace of dosbox_x_android_main")
-entry_reset = """
-#ifdef __ANDROID__
-    g_mxdosbox_shutdown_requested.store(false, std::memory_order_relaxed);
-    g_mxdosbox_pause_requested.store(false, std::memory_order_relaxed);
-#endif
-"""
-src = src[:brace_pos + 1] + entry_reset + src[brace_pos + 1:]
-
-# 4. Export JNI lifecycle controls
+# 4. Export JNI entry point and lifecycle controls with extern "C" linkage
 exports = """
 #ifdef __ANDROID__
+extern "C" __attribute__((visibility("default"))) int dosbox_x_android_main(int argc, char* argv[]) {
+    g_mxdosbox_shutdown_requested.store(false, std::memory_order_relaxed);
+    g_mxdosbox_pause_requested.store(false, std::memory_order_relaxed);
+    return mxdosbox_x_main_cpp(argc, argv);
+}
+
 extern "C" __attribute__((visibility("default"))) void dosbox_x_android_request_shutdown(void) {
     g_mxdosbox_shutdown_requested.store(true, std::memory_order_relaxed);
     SDL_Event ev;
@@ -428,7 +421,12 @@ bin_name = m.group(1).replace("$(EXEEXT)", "")
 safe_name = re.sub(r"[^A-Za-z0-9_]", "_", bin_name)
 
 link_var = f"{safe_name}_LINK"
-shared_flags = "-shared -Wl,-soname,libdosbox-x.so -static-libstdc++"
+shared_flags = (
+    "-shared -Wl,-soname,libdosbox-x.so -static-libstdc++ "
+    "-Wl,-u,dosbox_x_android_main "
+    "-Wl,-u,dosbox_x_android_request_shutdown "
+    "-Wl,-u,dosbox_x_android_set_paused"
+)
 
 def patch_link_rule(src_text: str, var_name: str) -> str | None:
     pattern = re.compile(
