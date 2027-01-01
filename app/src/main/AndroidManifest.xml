@@ -61,6 +61,13 @@
             android:theme="@style/Theme.MXDosBoxX.Emulator" />
 
         <activity
+            android:name=".ui.emulator.DosBoxSdlActivity"
+            android:exported="false"
+            android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.MXDosBoxX.Sdl" />
+
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:label="@string/title_settings" />

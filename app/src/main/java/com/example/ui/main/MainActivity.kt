@@ -247,10 +247,16 @@ class MainActivity : AppCompatActivity() {
                 badge.setTextColor(getColor(R.color.dos_green))
             }
             available -> {
+                binding.tvBannerNativeTitle.text = "SDL2 Host Bridge Not Ready"
+                binding.tvBannerNativeTitle.setTextColor(getColor(R.color.dos_amber))
+                binding.tvBannerNativeBody.text = "Native .so libraries loaded, awaiting SDL host"
                 badge.text = "CORE LOADED • NO SDL HOST"
                 badge.setTextColor(getColor(R.color.dos_amber))
             }
             else -> {
+                binding.tvBannerNativeTitle.setText(R.string.native_missing_title)
+                binding.tvBannerNativeTitle.setTextColor(getColor(R.color.dos_red))
+                binding.tvBannerNativeBody.setText(R.string.status_native_missing_short)
                 badge.text = getString(R.string.status_native_missing_short)
                 badge.setTextColor(getColor(R.color.dos_red))
             }

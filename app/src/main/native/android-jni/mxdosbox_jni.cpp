@@ -31,8 +31,13 @@ namespace {
 std::mutex g_lifecycle_mutex;
 std::thread g_emu_thread;
 std::atomic<bool> g_running{false};
+std::atomic<bool> g_external_session_active{false};
 std::atomic<bool> g_paused{false};
 std::atomic<int> g_master_volume{100};
+
+inline bool is_session_active() {
+    return g_running.load() || g_external_session_active.load();
+}
 
 JavaVM* g_jvm = nullptr;
 jclass g_bridge_class = nullptr;
@@ -178,6 +183,38 @@ Java_com_example_nativebridge_NativeBridge_nativeIsSdlJavaReady(JNIEnv* env, job
     return is_sdl_android_java_bridge_present(env) ? JNI_TRUE : JNI_FALSE;
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_nativebridge_NativeBridge_nativeSetExternalSessionActive(
+    JNIEnv*, jobject, jboolean active) {
+    const bool isActive = (active == JNI_TRUE);
+    g_external_session_active.store(isActive);
+    if (!isActive) {
+        g_paused.store(false);
+    }
+    emit_java_state(isActive ? 2 : 0);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_nativebridge_NativeBridge_nativeRequestCoreShutdown(JNIEnv*, jobject) {
+#ifdef MXDOSBOX_HAS_CORE
+    dosbox_x_android_set_paused(0);
+    dosbox_x_android_request_shutdown();
+#endif
+    g_paused.store(false);
+    g_external_session_active.store(false);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_nativebridge_NativeBridge_nativeSetCorePaused(JNIEnv*, jobject, jboolean paused) {
+    g_paused.store(paused == JNI_TRUE);
+#ifdef MXDOSBOX_HAS_CORE
+    dosbox_x_android_set_paused(paused == JNI_TRUE ? 1 : 0);
+#endif
+    if (is_session_active()) {
+        emit_java_state(paused == JNI_TRUE ? 3 : 2);
+    }
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_example_nativebridge_NativeBridge_nativeStartEmulator(
     JNIEnv* env, jobject, jstring configPath, jstring workingDir) {
@@ -285,7 +322,7 @@ Java_com_example_nativebridge_NativeBridge_nativeSendKeyEvent(
     JNIEnv*, jobject, jint keyCode, jint unicodeChar, jboolean isDown,
     jboolean shift, jboolean ctrl, jboolean alt) {
 #ifdef MXDOSBOX_HAS_SDL2
-    if (!g_running.load() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
+    if (!is_session_active() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = isDown == JNI_TRUE ? SDL_KEYDOWN : SDL_KEYUP;
@@ -314,7 +351,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_example_nativebridge_NativeBridge_nativeSendMouseMotion(
     JNIEnv*, jobject, jfloat x, jfloat y, jboolean relative) {
 #ifdef MXDOSBOX_HAS_SDL2
-    if (!g_running.load() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
+    if (!is_session_active() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = SDL_MOUSEMOTION;
@@ -335,7 +372,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_example_nativebridge_NativeBridge_nativeSendMouseButton(
     JNIEnv*, jobject, jint button, jboolean isDown) {
 #ifdef MXDOSBOX_HAS_SDL2
-    if (!g_running.load() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
+    if (!is_session_active() || SDL_WasInit(SDL_INIT_EVENTS) == 0) return;
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = isDown == JNI_TRUE ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;

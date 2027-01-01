@@ -218,6 +218,25 @@ object NativeBridge {
         }
     }
 
+    fun notifyExternalSessionActive(active: Boolean) {
+        if (!allCoreLibrariesLoaded) return
+        runCatching { nativeSetExternalSessionActive(active) }
+            .onFailure { appendLog("ERROR", "notifyExternalSessionActive failed: ${it.message}") }
+    }
+
+    fun requestCoreShutdown() {
+        if (!allCoreLibrariesLoaded) return
+        appendLog("INFO", "Requesting DOSBox-X core shutdown for SDLActivity.")
+        runCatching { nativeRequestCoreShutdown() }
+            .onFailure { appendLog("ERROR", "requestCoreShutdown failed: ${it.message}") }
+    }
+
+    fun setCorePaused(paused: Boolean) {
+        if (!allCoreLibrariesLoaded) return
+        runCatching { nativeSetCorePaused(paused) }
+            .onFailure { appendLog("ERROR", "setCorePaused failed: ${it.message}") }
+    }
+
     fun stopSession() {
         if (!allCoreLibrariesLoaded) {
             _engineState.value = EngineState.ERROR_NATIVE_MISSING
@@ -326,4 +345,7 @@ object NativeBridge {
     private external fun nativeGetSdlVersion(): String
     private external fun nativeGetFeatureFlags(): String
     private external fun nativeIsSdlJavaReady(): Boolean
+    private external fun nativeSetExternalSessionActive(active: Boolean)
+    private external fun nativeRequestCoreShutdown()
+    private external fun nativeSetCorePaused(paused: Boolean)
 }

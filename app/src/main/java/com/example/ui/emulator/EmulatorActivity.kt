@@ -325,20 +325,19 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
             if (!caps.coreLoaded || !caps.sdlHostReady) {
                 showUnavailableOverlay(caps)
             } else {
-                binding.nativeMissingOverlay.visibility = View.GONE
-                binding.sdlSurfaceView.visibility = View.VISIBLE
-                requestAudioFocus()
-                NativeBridge.setMasterVolume(prefs.masterVolume, prefs.audioMuted)
-                sessionStartMs = System.currentTimeMillis()
-                val started = NativeBridge.startSession(
-                    confFile.absolutePath,
-                    app.container.storageManager.dosStorageDir.absolutePath
-                )
-                sessionStarted = started
-                if (!started) {
-                    abandonAudioFocus()
-                    showUnavailableOverlay(NativeBridge.getCapabilities())
-                }
+                val workingDir = app.container.storageManager.dosStorageDir.absolutePath
+                val sdlIntent = Intent(this@EmulatorActivity, DosBoxSdlActivity::class.java)
+                    .putExtra(DosBoxSdlActivity.EXTRA_PROFILE_ID, loaded.id)
+                    .putExtra(DosBoxSdlActivity.EXTRA_PROFILE_NAME, loaded.name)
+                    .putExtra(DosBoxSdlActivity.EXTRA_CONFIG_PATH, confFile.absolutePath)
+                    .putExtra(DosBoxSdlActivity.EXTRA_WORKING_DIR, workingDir)
+                    .putExtra(DosBoxSdlActivity.EXTRA_CONTROLLER_MAP_JSON, loaded.controllerMapJson)
+                    .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_VISIBLE, loaded.keyboardVisible)
+                    .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_STYLE, loaded.keyboardStyle)
+                    .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_OPACITY, loaded.keyboardOpacity)
+                    .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_HEIGHT_PERCENT, loaded.keyboardHeightPercent)
+                startActivity(sdlIntent)
+                finish()
             }
         }
     }
@@ -346,18 +345,19 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
     private fun showUnavailableOverlay(caps: com.example.nativebridge.NativeCapabilities) {
         binding.nativeMissingOverlay.visibility = View.VISIBLE
         binding.sdlSurfaceView.visibility = View.GONE
+        if (caps.coreLoaded && !caps.sdlHostReady) {
+            binding.tvEmuOverlayTitle.text = "SDL2 Host Bridge Not Ready"
+            binding.tvEmuOverlayBody.text =
+                "The compiled native libraries are packaged and loaded, but the SDL2 Android host activity is not available in this build."
+        } else {
+            binding.tvEmuOverlayTitle.setText(R.string.native_missing_title)
+            binding.tvEmuOverlayBody.setText(R.string.native_missing_body)
+        }
         val errSb = StringBuilder()
         errSb.appendLine("ABI: ${caps.primaryAbi} | Upstream: ${caps.upstreamRevision}")
         caps.libraryStatuses.forEach { st ->
             val line = if (st.loaded) "OK" else "MISSING — ${st.errorMessage}"
             errSb.appendLine("lib${st.libraryName}.so: $line")
-        }
-        if (caps.coreLoaded && !caps.sdlHostReady) {
-            errSb.appendLine()
-            errSb.appendLine(
-                "SDL2 Android host bridge (org.libsdl.app.SDLActivity) is not integrated yet. " +
-                    "Native execution is paused safely to prevent crashes."
-            )
         }
         binding.tvEmuLibErrors.text = errSb.toString().trim()
         updateInputEcho("Input test ready — events are NOT sent to DOS until native host is ready.")
