@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/mx_window_bg"
-    android:fitsSystemWindows="true"
+    android:fitsSystemWindows="false"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -61,10 +61,17 @@
 
             <!-- 4. Touch and Mouse -->
             <TextView style="@style/TextAppearance.MXDosBoxX.SectionHeader" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Touch and Mouse" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Virtual Mouse Mode (1-Finger)" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
             <Spinner android:id="@+id/sp_set_mouse_mode" android:layout_width="match_parent" android:layout_height="48dp" />
-            <TextView android:id="@+id/tv_set_mouse_sens" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sensitivity: 100%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
-            <SeekBar android:id="@+id/sb_set_mouse_sens" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="250" android:progress="100" />
-            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_double_tap" android:layout_width="match_parent" android:layout_height="48dp" android:text="Double-tap acts as left-click" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Default Button (On Start)" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <Spinner android:id="@+id/sp_set_default_mouse_btn" android:layout_width="match_parent" android:layout_height="48dp" />
+            <TextView android:id="@+id/tv_set_mouse_sens_x" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Sensitivity Coordinate X: 100%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_mouse_sens_x" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="300" android:progress="100" />
+            <TextView android:id="@+id/tv_set_mouse_sens_y" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Sensitivity Coordinate Y: 100%" android:textColor="@color/mx_text_secondary" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sb_set_mouse_sens_y" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="300" android:progress="100" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_mouse_bar" android:layout_width="match_parent" android:layout_height="48dp" android:text="Show Virtual Mouse quick bar in emulator" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_virtual_cursor" android:layout_width="match_parent" android:layout_height="48dp" android:text="Show Virtual Mouse cursor indicator" />
+            <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_double_tap" android:layout_width="match_parent" android:layout_height="48dp" android:text="Double-tap &amp; hold to drag" />
             <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/sw_set_two_finger" android:layout_width="match_parent" android:layout_height="48dp" android:text="Two-finger tap right-click" />
 
             <!-- 5. Display -->

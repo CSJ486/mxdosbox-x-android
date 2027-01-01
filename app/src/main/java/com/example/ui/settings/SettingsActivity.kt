@@ -19,6 +19,7 @@ import com.example.data.saf.SafStorageManager
 import com.example.databinding.ActivitySettingsBinding
 import com.example.nativebridge.NativeBridge
 import com.example.ui.about.AboutActivity
+import com.example.ui.common.SystemBarInsetsHelper
 import com.example.ui.diagnostics.DiagnosticsActivity
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -52,6 +53,7 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
 
@@ -123,13 +125,34 @@ class SettingsActivity : AppCompatActivity() {
         setupSpinner(binding.spSetMouseMode, R.array.mouse_mode_entries, R.array.mouse_mode_values, prefs.mouseMode) {
             prefs.mouseMode = it
         }
-        binding.sbSetMouseSens.progress = prefs.mouseSensitivity
-        binding.tvSetMouseSens.text = "Sensitivity: ${prefs.mouseSensitivity}%"
-        binding.sbSetMouseSens.setOnSeekBarChangeListener(simpleSeek { p ->
-            val v = p.coerceAtLeast(20)
-            prefs.mouseSensitivity = v
-            binding.tvSetMouseSens.text = "Sensitivity: $v%"
+        setupSpinner(
+            binding.spSetDefaultMouseBtn,
+            R.array.mouse_button_entries,
+            R.array.mouse_button_values,
+            prefs.defaultMouseButton
+        ) {
+            prefs.defaultMouseButton = it
+        }
+        binding.sbSetMouseSensX.progress = prefs.mouseSensitivityX
+        binding.tvSetMouseSensX.text = "Sensitivity Coordinate X: ${prefs.mouseSensitivityX}%"
+        binding.sbSetMouseSensX.setOnSeekBarChangeListener(simpleSeek { p ->
+            val v = p.coerceIn(20, 300)
+            prefs.mouseSensitivityX = v
+            prefs.mouseSensitivity = ((v + prefs.mouseSensitivityY) / 2).coerceIn(20, 250)
+            binding.tvSetMouseSensX.text = "Sensitivity Coordinate X: $v%"
         })
+        binding.sbSetMouseSensY.progress = prefs.mouseSensitivityY
+        binding.tvSetMouseSensY.text = "Sensitivity Coordinate Y: ${prefs.mouseSensitivityY}%"
+        binding.sbSetMouseSensY.setOnSeekBarChangeListener(simpleSeek { p ->
+            val v = p.coerceIn(20, 300)
+            prefs.mouseSensitivityY = v
+            prefs.mouseSensitivity = ((prefs.mouseSensitivityX + v) / 2).coerceIn(20, 250)
+            binding.tvSetMouseSensY.text = "Sensitivity Coordinate Y: $v%"
+        })
+        binding.swSetMouseBar.isChecked = prefs.virtualMouseBarVisible
+        binding.swSetMouseBar.setOnCheckedChangeListener { _, c -> prefs.virtualMouseBarVisible = c }
+        binding.swSetVirtualCursor.isChecked = prefs.showVirtualMouseCursor
+        binding.swSetVirtualCursor.setOnCheckedChangeListener { _, c -> prefs.showVirtualMouseCursor = c }
         binding.swSetDoubleTap.isChecked = prefs.doubleTapAsClick
         binding.swSetDoubleTap.setOnCheckedChangeListener { _, c -> prefs.doubleTapAsClick = c }
         binding.swSetTwoFinger.isChecked = prefs.twoFingerRightClick

@@ -25,6 +25,7 @@ import com.example.data.mgc.MgcFilenameUtil
 import com.example.databinding.ActivityMainBinding
 import com.example.nativebridge.NativeBridge
 import com.example.ui.about.AboutActivity
+import com.example.ui.common.SystemBarInsetsHelper
 import com.example.ui.config.ConfigEditorActivity
 import com.example.ui.diagnostics.DiagnosticsActivity
 import com.example.ui.drives.DriveManagerActivity
@@ -150,6 +151,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(
+            activity = this,
+            rootView = binding.drawerLayout,
+            includeImeBottom = true,
+            paintRootBlack = true
+        )
 
         sortOrder = prefs.sortOrder
 

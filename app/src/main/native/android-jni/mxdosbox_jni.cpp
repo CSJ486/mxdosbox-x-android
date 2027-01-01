@@ -355,6 +355,7 @@ Java_com_example_nativebridge_NativeBridge_nativeSendMouseMotion(
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = SDL_MOUSEMOTION;
+    ev.motion.which = 0;
     if (relative == JNI_TRUE) {
         ev.motion.xrel = static_cast<Sint32>(x);
         ev.motion.yrel = static_cast<Sint32>(y);
@@ -376,7 +377,13 @@ Java_com_example_nativebridge_NativeBridge_nativeSendMouseButton(
     SDL_Event ev;
     std::memset(&ev, 0, sizeof(ev));
     ev.type = isDown == JNI_TRUE ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
-    ev.button.button = static_cast<Uint8>(button == 2 ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT);
+    Uint8 sdlBtn = SDL_BUTTON_LEFT;
+    if (button == 2) {
+        sdlBtn = SDL_BUTTON_RIGHT;
+    } else if (button == 3) {
+        sdlBtn = SDL_BUTTON_MIDDLE;
+    }
+    ev.button.button = sdlBtn;
     ev.button.state = isDown == JNI_TRUE ? SDL_PRESSED : SDL_RELEASED;
     SDL_PushEvent(&ev);
 #else

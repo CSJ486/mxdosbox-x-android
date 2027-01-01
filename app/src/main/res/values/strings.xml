@@ -183,8 +183,12 @@
     <string name="vkbd_size">Height</string>
     <string name="mouse_mode_absolute">Absolute Touch</string>
     <string name="mouse_mode_relative">Trackpad (Relative)</string>
+    <string name="mouse_mode_hybrid">Hybrid Mouse</string>
     <string name="mouse_capture_on">Captured</string>
     <string name="mouse_capture_off">Released</string>
+    <string name="title_virtual_mouse">Virtual Mouse Settings</string>
+    <string name="action_mouse_settings">Virtual Mouse Settings</string>
+    <string name="action_mouse_hold">Hold Drag</string>
 
     <!-- Drive Manager -->
     <string name="tab_mounted_drives">Mounted Drives</string>

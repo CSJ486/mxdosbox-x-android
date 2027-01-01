@@ -15,6 +15,7 @@ import com.example.data.mgc.MgcFilenameUtil
 import com.example.data.saf.SafStorageManager
 import com.example.databinding.ActivityDiagnosticsBinding
 import com.example.nativebridge.NativeBridge
+import com.example.ui.common.SystemBarInsetsHelper
 import kotlinx.coroutines.launch
 
 class DiagnosticsActivity : AppCompatActivity() {
@@ -60,6 +61,7 @@ class DiagnosticsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDiagnosticsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.btnDiagValidateMgc.setOnClickListener {
             validateMgcLauncher.launch(

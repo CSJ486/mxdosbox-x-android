@@ -15,6 +15,7 @@ import com.example.data.config.ConfigIssue
 import com.example.data.config.DosBoxConfig
 import com.example.data.db.DosProfileEntity
 import com.example.databinding.ActivityConfigEditorBinding
+import com.example.ui.common.SystemBarInsetsHelper
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.launch
 
@@ -44,6 +45,7 @@ class ConfigEditorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityConfigEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
 

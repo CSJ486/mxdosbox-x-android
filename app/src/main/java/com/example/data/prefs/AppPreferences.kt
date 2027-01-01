@@ -93,6 +93,26 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt(KEY_MOUSE_SENSITIVITY, 100)
         set(value) = prefs.edit().putInt(KEY_MOUSE_SENSITIVITY, value).apply()
 
+    var mouseSensitivityX: Int
+        get() = prefs.getInt(KEY_MOUSE_SENSITIVITY_X, mouseSensitivity).coerceIn(20, 300)
+        set(value) = prefs.edit().putInt(KEY_MOUSE_SENSITIVITY_X, value.coerceIn(20, 300)).apply()
+
+    var mouseSensitivityY: Int
+        get() = prefs.getInt(KEY_MOUSE_SENSITIVITY_Y, mouseSensitivity).coerceIn(20, 300)
+        set(value) = prefs.edit().putInt(KEY_MOUSE_SENSITIVITY_Y, value.coerceIn(20, 300)).apply()
+
+    var defaultMouseButton: String
+        get() = prefs.getString(KEY_DEFAULT_MOUSE_BUTTON, "left") ?: "left"
+        set(value) = prefs.edit().putString(KEY_DEFAULT_MOUSE_BUTTON, value).apply()
+
+    var virtualMouseBarVisible: Boolean
+        get() = prefs.getBoolean(KEY_VIRTUAL_MOUSE_BAR_VISIBLE, true)
+        set(value) = prefs.edit().putBoolean(KEY_VIRTUAL_MOUSE_BAR_VISIBLE, value).apply()
+
+    var showVirtualMouseCursor: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_VIRTUAL_MOUSE_CURSOR, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_VIRTUAL_MOUSE_CURSOR, value).apply()
+
     var doubleTapAsClick: Boolean
         get() = prefs.getBoolean(KEY_DOUBLE_TAP_CLICK, true)
         set(value) = prefs.edit().putBoolean(KEY_DOUBLE_TAP_CLICK, value).apply()
@@ -197,6 +217,11 @@ class AppPreferences(context: Context) {
         const val KEY_HAPTIC_STRENGTH = "haptic_feedback_strength"
         const val KEY_MOUSE_MODE = "mouse_mode"
         const val KEY_MOUSE_SENSITIVITY = "mouse_sensitivity"
+        const val KEY_MOUSE_SENSITIVITY_X = "mouse_sensitivity_x"
+        const val KEY_MOUSE_SENSITIVITY_Y = "mouse_sensitivity_y"
+        const val KEY_DEFAULT_MOUSE_BUTTON = "default_mouse_button"
+        const val KEY_VIRTUAL_MOUSE_BAR_VISIBLE = "virtual_mouse_bar_visible"
+        const val KEY_SHOW_VIRTUAL_MOUSE_CURSOR = "show_virtual_mouse_cursor"
         const val KEY_DOUBLE_TAP_CLICK = "double_tap_click"
         const val KEY_TWO_FINGER_RCLICK = "two_finger_rclick"
         const val KEY_ORIENTATION = "orientation_mode"

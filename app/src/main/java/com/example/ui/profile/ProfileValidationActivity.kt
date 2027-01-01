@@ -12,6 +12,7 @@ import com.example.R
 import com.example.data.config.ConfigIssue
 import com.example.databinding.ActivityProfileValidationBinding
 import com.example.nativebridge.NativeBridge
+import com.example.ui.common.SystemBarInsetsHelper
 import com.example.ui.config.ConfigEditorActivity
 import com.example.ui.emulator.EmulatorActivity
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ class ProfileValidationActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityProfileValidationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
         profileId = intent.getLongExtra(EXTRA_PROFILE_ID, -1L)

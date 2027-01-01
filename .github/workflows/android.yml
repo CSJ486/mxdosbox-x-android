@@ -81,7 +81,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build-native/${{ matrix.abi }}
-          key: native-v6-${{ runner.os }}-${{ matrix.abi }}-${{ env.PINNED_NDK_VERSION }}-${{ env.DOSBOXX_TAG }}-${{ env.SDL2_TAG }}-${{ hashFiles('scripts/build_dosboxx_android.sh', 'app/src/main/native/**') }}
+          key: native-v7-${{ runner.os }}-${{ matrix.abi }}-${{ env.PINNED_NDK_VERSION }}-${{ env.DOSBOXX_TAG }}-${{ env.SDL2_TAG }}-${{ hashFiles('scripts/build_dosboxx_android.sh', 'app/src/main/native/**') }}
 
       - name: Make build scripts executable
         run: chmod +x scripts/*.sh gradlew

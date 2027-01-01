@@ -30,6 +30,7 @@ import com.example.data.saf.StagedFileItem
 import com.example.databinding.ActivityDriveManagerBinding
 import com.example.databinding.ItemDriveMappingBinding
 import com.example.databinding.ItemStagedFileBinding
+import com.example.ui.common.SystemBarInsetsHelper
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -158,6 +159,7 @@ class DriveManagerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityDriveManagerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
         profileId = intent.getLongExtra(EXTRA_PROFILE_ID, -1L)

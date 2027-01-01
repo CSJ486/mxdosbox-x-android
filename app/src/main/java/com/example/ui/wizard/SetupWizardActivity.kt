@@ -10,6 +10,7 @@ import com.example.R
 import com.example.data.db.DosProfileEntity
 import com.example.databinding.ActivitySetupWizardBinding
 import com.example.nativebridge.NativeBridge
+import com.example.ui.common.SystemBarInsetsHelper
 import kotlinx.coroutines.launch
 
 class SetupWizardActivity : AppCompatActivity() {
@@ -22,6 +23,7 @@ class SetupWizardActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySetupWizardBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.spinnerWizardMachine.adapter = ArrayAdapter.createFromResource(
             this, R.array.dosbox_machines, android.R.layout.simple_spinner_dropdown_item

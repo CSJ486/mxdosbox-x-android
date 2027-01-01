@@ -191,12 +191,25 @@
     </string-array>
 
     <string-array name="mouse_mode_entries">
-        <item>Absolute Touch</item>
-        <item>Relative Trackpad</item>
+        <item>Absolute Touch (1-Finger)</item>
+        <item>Relative Trackpad (1-Finger)</item>
+        <item>Hybrid Mouse (Tap Absolute + Drag Relative)</item>
     </string-array>
     <string-array name="mouse_mode_values">
         <item>absolute</item>
         <item>relative</item>
+        <item>hybrid</item>
+    </string-array>
+
+    <string-array name="mouse_button_entries">
+        <item>Left Button</item>
+        <item>Middle Button</item>
+        <item>Right Button</item>
+    </string-array>
+    <string-array name="mouse_button_values">
+        <item>left</item>
+        <item>middle</item>
+        <item>right</item>
     </string-array>
 
     <string-array name="vkbd_style_entries">

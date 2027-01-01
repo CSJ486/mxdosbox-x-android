@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.BuildConfig
 import com.example.databinding.ActivityAboutBinding
 import com.example.nativebridge.NativeBridge
+import com.example.ui.common.SystemBarInsetsHelper
 
 class AboutActivity : AppCompatActivity() {
 
@@ -14,6 +15,7 @@ class AboutActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAboutBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
         binding.tvAboutVersion.text =

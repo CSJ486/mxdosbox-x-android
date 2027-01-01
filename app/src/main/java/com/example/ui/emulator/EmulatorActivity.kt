@@ -26,10 +26,12 @@ import com.example.data.db.DosProfileEntity
 import com.example.databinding.ActivityEmulatorBinding
 import com.example.nativebridge.EngineState
 import com.example.nativebridge.NativeBridge
+import com.example.ui.common.SystemBarInsetsHelper
 import com.example.ui.config.ConfigEditorActivity
 import com.example.ui.diagnostics.DiagnosticsActivity
 import com.example.ui.drives.DriveManagerActivity
 import kotlinx.coroutines.launch
+import kotlin.math.hypot
 
 /**
  * Hosts the real SDL2/DOSBox-X surface and input controls (virtual keyboard, physical USB/BT keyboard,
@@ -54,8 +56,12 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
     private var isFullscreen = false
     private var mouseMode = "absolute"
     private var mouseCaptured = false
+    private var currentlySetButton = VirtualMouseButton.LEFT
     private var lastTouchX = 0f
     private var lastTouchY = 0f
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var movedPastSlop = false
     private var keyboardVisible = true
     private var gamepadOverlayVisible = true
     private var overlayEditMode = false
@@ -75,14 +81,14 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
     private val gestureDetector by lazy {
         GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(e: MotionEvent): Boolean {
-                sendMouseClick(1, true)
-                sendMouseClick(1, false)
+                sendMouseClick(currentlySetButton.bridgeButtonId, true)
+                sendMouseClick(currentlySetButton.bridgeButtonId, false)
                 return true
             }
             override fun onDoubleTap(e: MotionEvent): Boolean {
                 if (prefs.doubleTapAsClick) {
-                    sendMouseClick(1, true)
-                    sendMouseClick(1, false)
+                    sendMouseClick(currentlySetButton.bridgeButtonId, true)
+                    sendMouseClick(currentlySetButton.bridgeButtonId, false)
                 }
                 return true
             }
@@ -97,12 +103,19 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
         super.onCreate(savedInstanceState)
         binding = ActivityEmulatorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(
+            activity = this,
+            rootView = binding.root,
+            includeImeBottom = true,
+            paintRootBlack = true
+        )
 
         audioManager = getSystemService(AudioManager::class.java)
         profileId = intent.getLongExtra(EXTRA_PROFILE_ID, -1L)
         applyOrientationPreference()
 
         mouseMode = prefs.mouseMode
+        currentlySetButton = VirtualMouseButton.fromPref(prefs.defaultMouseButton)
         keyboardVisible = prefs.keyboardAutoShow
         gamepadOverlayVisible = prefs.gamepadOverlayEnabled
         binding.virtualKeyboardView.keyListener = this
@@ -206,21 +219,50 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
         binding.btnEmuMouse.setOnClickListener {
             val showingBar = binding.mouseButtonsBar.visibility == View.VISIBLE
             if (showingBar) {
-                mouseMode = if (mouseMode == "absolute") "relative" else "absolute"
-                binding.tvMouseModeLabel.setText(
-                    if (mouseMode == "absolute") R.string.mouse_mode_absolute else R.string.mouse_mode_relative
-                )
+                mouseMode = VirtualMouseMode.fromPref(mouseMode).next().prefValue
+                prefs.mouseMode = mouseMode
             } else {
                 binding.mouseButtonsBar.visibility = View.VISIBLE
             }
-            binding.tvMouseModeLabel.setText(
-                if (mouseMode == "absolute") R.string.mouse_mode_absolute else R.string.mouse_mode_relative
-            )
+            updateMouseBarLabels()
+        }
+        binding.btnEmuMouse.setOnLongClickListener {
+            VirtualMouseDialog.show(
+                activity = this,
+                initial = VirtualMouseSettingsState(
+                    mode = VirtualMouseMode.fromPref(mouseMode),
+                    defaultButtonOnStart = VirtualMouseButton.fromPref(prefs.defaultMouseButton),
+                    currentlySetButton = currentlySetButton,
+                    sensitivityXPercent = prefs.mouseSensitivityX,
+                    sensitivityYPercent = prefs.mouseSensitivityY,
+                    showCursor = prefs.showVirtualMouseCursor
+                )
+            ) { updated ->
+                mouseMode = updated.mode.prefValue
+                currentlySetButton = updated.currentlySetButton
+                prefs.mouseMode = updated.mode.prefValue
+                prefs.defaultMouseButton = updated.defaultButtonOnStart.prefValue
+                prefs.mouseSensitivityX = updated.sensitivityXPercent
+                prefs.mouseSensitivityY = updated.sensitivityYPercent
+                prefs.mouseSensitivity = ((updated.sensitivityXPercent + updated.sensitivityYPercent) / 2).coerceIn(20, 250)
+                prefs.showVirtualMouseCursor = updated.showCursor
+                updateMouseBarLabels()
+            }
+            true
         }
         binding.btnMouseLeft.setOnClickListener {
+            currentlySetButton = VirtualMouseButton.LEFT
+            updateMouseBarLabels()
             sendMouseClick(1, true); sendMouseClick(1, false)
         }
+        binding.btnMouseMiddle.setOnClickListener {
+            currentlySetButton = VirtualMouseButton.MIDDLE
+            updateMouseBarLabels()
+            sendMouseClick(3, true); sendMouseClick(3, false)
+        }
         binding.btnMouseRight.setOnClickListener {
+            currentlySetButton = VirtualMouseButton.RIGHT
+            updateMouseBarLabels()
             sendMouseClick(2, true); sendMouseClick(2, false)
         }
         binding.btnMouseCapture.setOnClickListener {
@@ -229,6 +271,7 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
                 if (mouseCaptured) R.string.mouse_capture_on else R.string.mouse_capture_off
             )
         }
+        updateMouseBarLabels()
         binding.btnEmuDrives.setOnClickListener {
             startActivity(
                 Intent(this, DriveManagerActivity::class.java)
@@ -260,20 +303,27 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
                 return@setOnTouchListener true
             }
             gestureDetector.onTouchEvent(event)
-            val sens = prefs.mouseSensitivity.coerceIn(20, 250) / 100f
+            val sensX = prefs.mouseSensitivityX.coerceIn(20, 300) / 100f
+            val sensY = prefs.mouseSensitivityY.coerceIn(20, 300) / 100f
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     lastTouchX = event.x
                     lastTouchY = event.y
+                    touchDownX = event.x
+                    touchDownY = event.y
+                    movedPastSlop = false
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (mouseMode == "relative") {
-                        val dx = (event.x - lastTouchX) * sens
-                        val dy = (event.y - lastTouchY) * sens
+                    if (!movedPastSlop && hypot(event.x - touchDownX, event.y - touchDownY) > 12f) {
+                        movedPastSlop = true
+                    }
+                    if (mouseMode == "relative" || (mouseMode == "hybrid" && movedPastSlop)) {
+                        val dx = (event.x - lastTouchX) * sensX
+                        val dy = (event.y - lastTouchY) * sensY
                         lastTouchX = event.x
                         lastTouchY = event.y
                         NativeBridge.sendMouseMotion(dx, dy, true)
-                        updateInputEcho("Mouse REL Δ(${dx.toInt()}, ${dy.toInt()})")
+                        updateInputEcho("Mouse ${if (mouseMode == "hybrid") "HYB" else "REL"} Δ(${dx.toInt()}, ${dy.toInt()})")
                     } else {
                         NativeBridge.sendMouseMotion(event.x, event.y, false)
                         updateInputEcho("Mouse ABS (${event.x.toInt()}, ${event.y.toInt()})")
@@ -336,6 +386,10 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
                     .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_STYLE, loaded.keyboardStyle)
                     .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_OPACITY, loaded.keyboardOpacity)
                     .putExtra(DosBoxSdlActivity.EXTRA_KEYBOARD_HEIGHT_PERCENT, loaded.keyboardHeightPercent)
+                    .putExtra(DosBoxSdlActivity.EXTRA_MOUSE_MODE, loaded.mouseMode.ifBlank { prefs.mouseMode })
+                    .putExtra(DosBoxSdlActivity.EXTRA_MOUSE_DEFAULT_BUTTON, prefs.defaultMouseButton)
+                    .putExtra(DosBoxSdlActivity.EXTRA_MOUSE_SENS_X, prefs.mouseSensitivityX)
+                    .putExtra(DosBoxSdlActivity.EXTRA_MOUSE_SENS_Y, prefs.mouseSensitivityY)
                 startActivity(sdlIntent)
                 finish()
             }
@@ -567,9 +621,23 @@ class EmulatorActivity : AppCompatActivity(), VirtualKeyboardView.OnDosKeyListen
     private fun sendMouseClick(button: Int, isDown: Boolean) {
         val sent = NativeBridge.sendMouseButton(button, isDown)
         if (isDown) {
-            val name = if (button == 2) "RIGHT" else "LEFT"
+            val name = when (button) {
+                2 -> "RIGHT"
+                3 -> "MIDDLE"
+                else -> "LEFT"
+            }
             updateInputEcho("Mouse $name click (${if (sent) "SDL2" else "no native core"})")
         }
+    }
+
+    private fun updateMouseBarLabels() {
+        val mode = VirtualMouseMode.fromPref(mouseMode)
+        binding.tvMouseModeLabel.text = "${mode.shortLabel} • Cur:${currentlySetButton.shortLabel}"
+        val amber = ContextCompat.getColor(this, R.color.dos_amber)
+        val primary = ContextCompat.getColor(this, R.color.dos_text_primary_dark)
+        binding.btnMouseLeft.setTextColor(if (currentlySetButton == VirtualMouseButton.LEFT) amber else primary)
+        binding.btnMouseMiddle.setTextColor(if (currentlySetButton == VirtualMouseButton.MIDDLE) amber else primary)
+        binding.btnMouseRight.setTextColor(if (currentlySetButton == VirtualMouseButton.RIGHT) amber else primary)
     }
 
     private fun updateInputEcho(msg: String) {

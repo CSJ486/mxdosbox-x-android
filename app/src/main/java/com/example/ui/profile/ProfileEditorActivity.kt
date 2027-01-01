@@ -15,6 +15,7 @@ import com.example.data.db.DosProfileEntity
 import com.example.data.mgc.MgcExportAssetSelection
 import com.example.data.mgc.MgcFilenameUtil
 import com.example.databinding.ActivityProfileEditorBinding
+import com.example.ui.common.SystemBarInsetsHelper
 import com.example.ui.mgc.MgcUiHelper
 import kotlinx.coroutines.launch
 
@@ -47,6 +48,7 @@ class ProfileEditorActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityProfileEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        SystemBarInsetsHelper.applyBlackSystemBarInsets(this, binding.root)
 
         binding.toolbar.setNavigationOnClickListener { finish() }
         bindSpinner(binding.spinnerGroup, R.array.profile_groups)
